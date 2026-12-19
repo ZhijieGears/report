@@ -1,0 +1,74 @@
+# power profile: performance (was performance)
+# go version go1.27.5 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit fb86b15; 2026-12-19T11:18:51Z
+# parts: shaping, subset, lines; load: true; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/report/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/shaping/c0-12      	    3927	      2623 B/value	        22.00 allocs/value	     18719 cpu-ns/value	     18315 ns/value
+BenchmarkParts/shaping/c0-12      	    3733	      2623 B/value	        22.00 allocs/value	     18908 cpu-ns/value	     18441 ns/value
+BenchmarkParts/shaping/c0-12      	    3817	      2623 B/value	        22.00 allocs/value	     18700 cpu-ns/value	     18230 ns/value
+BenchmarkParts/shaping/c0-12      	    3734	      2623 B/value	        22.00 allocs/value	     18743 cpu-ns/value	     18238 ns/value
+BenchmarkParts/shaping/c0-12      	    3864	      2623 B/value	        22.00 allocs/value	     18716 cpu-ns/value	     18218 ns/value
+BenchmarkParts/shaping/c1-12      	   13054	      1928 B/value	        48.82 allocs/value	      5708 cpu-ns/value	      5381 ns/value
+BenchmarkParts/shaping/c1-12      	   12817	      1928 B/value	        48.82 allocs/value	      5784 cpu-ns/value	      5463 ns/value
+BenchmarkParts/shaping/c1-12      	   13078	      1928 B/value	        48.82 allocs/value	      5705 cpu-ns/value	      5390 ns/value
+BenchmarkParts/shaping/c1-12      	   12998	      1928 B/value	        48.82 allocs/value	      5715 cpu-ns/value	      5407 ns/value
+BenchmarkParts/shaping/c1-12      	   12967	      1928 B/value	        48.82 allocs/value	      5736 cpu-ns/value	      5416 ns/value
+BenchmarkParts/shaping/c2-12      	     573	     28959 B/value	       338.8 allocs/value	    123492 cpu-ns/value	    118799 ns/value
+BenchmarkParts/shaping/c2-12      	     570	     28959 B/value	       338.8 allocs/value	    122920 cpu-ns/value	    118076 ns/value
+BenchmarkParts/shaping/c2-12      	     580	     28959 B/value	       338.8 allocs/value	    122305 cpu-ns/value	    117766 ns/value
+BenchmarkParts/shaping/c2-12      	     585	     28959 B/value	       338.8 allocs/value	    120791 cpu-ns/value	    116124 ns/value
+BenchmarkParts/shaping/c2-12      	     590	     28959 B/value	       338.8 allocs/value	    122148 cpu-ns/value	    117173 ns/value
+BenchmarkParts/subset/c0-12       	     504	   1037419 B/value	        35.00 allocs/value	    414170 cpu-ns/value	    244717 ns/value
+BenchmarkParts/subset/c0-12       	     526	   1037419 B/value	        35.00 allocs/value	    405796 cpu-ns/value	    239790 ns/value
+BenchmarkParts/subset/c0-12       	     518	   1037419 B/value	        35.00 allocs/value	    414651 cpu-ns/value	    244625 ns/value
+BenchmarkParts/subset/c0-12       	     526	   1037419 B/value	        35.00 allocs/value	    407642 cpu-ns/value	    242138 ns/value
+BenchmarkParts/subset/c0-12       	     538	   1037419 B/value	        35.00 allocs/value	    412418 cpu-ns/value	    240274 ns/value
+BenchmarkParts/subset/c1-12       	      25	   5787098 B/value	      7791 allocs/value	   6395698 cpu-ns/value	   5403194 ns/value
+BenchmarkParts/subset/c1-12       	      25	   5787021 B/value	      7791 allocs/value	   6333609 cpu-ns/value	   5418846 ns/value
+BenchmarkParts/subset/c1-12       	      24	   5787292 B/value	      7791 allocs/value	   6383977 cpu-ns/value	   5414949 ns/value
+BenchmarkParts/subset/c1-12       	      24	   5787306 B/value	      7791 allocs/value	   6364954 cpu-ns/value	   5433472 ns/value
+BenchmarkParts/subset/c1-12       	      22	   5786701 B/value	      7791 allocs/value	   6420788 cpu-ns/value	   5468469 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256481 B/value	      6155 allocs/value	   1297327 cpu-ns/value	   1088331 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256360 B/value	      6155 allocs/value	   1294394 cpu-ns/value	   1089775 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256201 B/value	      6155 allocs/value	   1293210 cpu-ns/value	   1091750 ns/value
+BenchmarkParts/subset/c2-12       	     120	   1256406 B/value	      6155 allocs/value	   1303213 cpu-ns/value	   1096029 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256309 B/value	      6155 allocs/value	   1296840 cpu-ns/value	   1088069 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1416249 cpu-ns/value	   1211064 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1407897 cpu-ns/value	   1207387 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1398179 cpu-ns/value	   1197993 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1402596 cpu-ns/value	   1196272 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1388292 cpu-ns/value	   1188174 ns/value
+BenchmarkParts/lines/c0-12        	      82	      3751 B/value	        95.26 allocs/value	     59121 cpu-ns/value	     58740 ns/value
+BenchmarkParts/lines/c0-12        	      81	      3751 B/value	        95.26 allocs/value	     59445 cpu-ns/value	     58864 ns/value
+BenchmarkParts/lines/c0-12        	      81	      3751 B/value	        95.26 allocs/value	     57555 cpu-ns/value	     57092 ns/value
+BenchmarkParts/lines/c0-12        	      80	      3751 B/value	        95.26 allocs/value	     58179 cpu-ns/value	     57793 ns/value
+BenchmarkParts/lines/c0-12        	      81	      3751 B/value	        95.26 allocs/value	     57879 cpu-ns/value	     57501 ns/value
+BenchmarkParts/lines/c1-12        	     534	      1202 B/value	         6.967 allocs/value	      9405 cpu-ns/value	      9191 ns/value
+BenchmarkParts/lines/c1-12        	     522	      1202 B/value	         6.967 allocs/value	      9473 cpu-ns/value	      9222 ns/value
+BenchmarkParts/lines/c1-12        	     541	      1202 B/value	         6.967 allocs/value	      9251 cpu-ns/value	      9043 ns/value
+BenchmarkParts/lines/c1-12        	     531	      1202 B/value	         6.967 allocs/value	      9430 cpu-ns/value	      9197 ns/value
+BenchmarkParts/lines/c1-12        	     529	      1202 B/value	         6.967 allocs/value	      9378 cpu-ns/value	      9130 ns/value
+PASS
+ok  	github.com/ZhijieGears/report/bench/compare	53.592s
+native	shaping	harfrust	value 4486 4488 8827
+native	shaping	harfrust	value 4153 4154 8827
+native	shaping	harfrust	value 4180 4178 8827
+native	shaping	harfrust	value 4113 4113 8827
+native	shaping	harfrust	value 4189 4190 8827
+native	shaping	harfrust	cases 17/17
+native	subset	subsetter	value 197610 197261 654930
+native	subset	subsetter	value 193577 193283 654930
+native	subset	subsetter	value 194478 194261 654930
+native	subset	subsetter	value 191843 191588 654930
+native	subset	subsetter	value 194184 194150 654930
+native	subset	subsetter	cases 9/9
+native	lines	ICU4X	value 10200 10197 1510
+native	lines	ICU4X	value 10214 10215 1510
+native	lines	ICU4X	value 10240 10239 1510
+native	lines	ICU4X	value 10186 10186 1510
+native	lines	ICU4X	value 10220 10220 1510
+native	lines	ICU4X	cases 231/244
+# other programs used 0.48 cores during the round

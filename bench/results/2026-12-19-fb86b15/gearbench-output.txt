@@ -1,0 +1,241 @@
+# power profile: performance (was performance)
+# go version go1.27.5 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit fb86b15; 2026-12-19T11:17:39Z
+# parts: shaping, subset, lines; load: true; round 1 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/report/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/shaping/c0-12      	    3944	      2623 B/value	        22.00 allocs/value	     18675 cpu-ns/value	     18265 ns/value
+BenchmarkParts/shaping/c0-12      	    3536	      2623 B/value	        22.00 allocs/value	     18296 cpu-ns/value	     17997 ns/value
+BenchmarkParts/shaping/c0-12      	    3940	      2623 B/value	        22.00 allocs/value	     18338 cpu-ns/value	     17888 ns/value
+BenchmarkParts/shaping/c0-12      	    3795	      2623 B/value	        22.00 allocs/value	     18762 cpu-ns/value	     18283 ns/value
+BenchmarkParts/shaping/c0-12      	    3841	      2623 B/value	        22.00 allocs/value	     18493 cpu-ns/value	     17999 ns/value
+BenchmarkParts/shaping/c1-12      	   12697	      1928 B/value	        48.82 allocs/value	      5856 cpu-ns/value	      5521 ns/value
+BenchmarkParts/shaping/c1-12      	   12924	      1928 B/value	        48.82 allocs/value	      5735 cpu-ns/value	      5413 ns/value
+BenchmarkParts/shaping/c1-12      	   13113	      1928 B/value	        48.82 allocs/value	      5726 cpu-ns/value	      5426 ns/value
+BenchmarkParts/shaping/c1-12      	   12860	      1928 B/value	        48.82 allocs/value	      5781 cpu-ns/value	      5449 ns/value
+BenchmarkParts/shaping/c1-12      	   12903	      1928 B/value	        48.82 allocs/value	      5706 cpu-ns/value	      5402 ns/value
+BenchmarkParts/shaping/c2-12      	     552	     28959 B/value	       338.8 allocs/value	    125715 cpu-ns/value	    120995 ns/value
+BenchmarkParts/shaping/c2-12      	     567	     28959 B/value	       338.8 allocs/value	    123634 cpu-ns/value	    118810 ns/value
+BenchmarkParts/shaping/c2-12      	     571	     28959 B/value	       338.8 allocs/value	    123668 cpu-ns/value	    118995 ns/value
+BenchmarkParts/shaping/c2-12      	     556	     28959 B/value	       338.8 allocs/value	    124712 cpu-ns/value	    119721 ns/value
+BenchmarkParts/shaping/c2-12      	     590	     28959 B/value	       338.8 allocs/value	    124885 cpu-ns/value	    120147 ns/value
+BenchmarkParts/subset/c0-12       	     516	   1037419 B/value	        35.00 allocs/value	    413354 cpu-ns/value	    244966 ns/value
+BenchmarkParts/subset/c0-12       	     501	   1037419 B/value	        35.00 allocs/value	    418848 cpu-ns/value	    244749 ns/value
+BenchmarkParts/subset/c0-12       	     504	   1037419 B/value	        35.00 allocs/value	    418169 cpu-ns/value	    245753 ns/value
+BenchmarkParts/subset/c0-12       	     529	   1037419 B/value	        35.00 allocs/value	    411544 cpu-ns/value	    240614 ns/value
+BenchmarkParts/subset/c0-12       	     523	   1037419 B/value	        35.00 allocs/value	    413443 cpu-ns/value	    242673 ns/value
+BenchmarkParts/subset/c1-12       	      24	   5787317 B/value	      7791 allocs/value	   6403264 cpu-ns/value	   5436093 ns/value
+BenchmarkParts/subset/c1-12       	      24	   5787996 B/value	      7791 allocs/value	   6642199 cpu-ns/value	   5676982 ns/value
+BenchmarkParts/subset/c1-12       	      22	   5788181 B/value	      7791 allocs/value	   6731333 cpu-ns/value	   5779078 ns/value
+BenchmarkParts/subset/c1-12       	      24	   5785901 B/value	      7791 allocs/value	   6450366 cpu-ns/value	   5462371 ns/value
+BenchmarkParts/subset/c1-12       	      22	   5787596 B/value	      7791 allocs/value	   6453015 cpu-ns/value	   5520653 ns/value
+BenchmarkParts/subset/c2-12       	     118	   1256374 B/value	      6155 allocs/value	   1316080 cpu-ns/value	   1102848 ns/value
+BenchmarkParts/subset/c2-12       	     120	   1256442 B/value	      6155 allocs/value	   1316594 cpu-ns/value	   1100967 ns/value
+BenchmarkParts/subset/c2-12       	     120	   1256070 B/value	      6155 allocs/value	   1314374 cpu-ns/value	   1100428 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256482 B/value	      6155 allocs/value	   1288080 cpu-ns/value	   1085839 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256341 B/value	      6155 allocs/value	   1307134 cpu-ns/value	   1095229 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1411318 cpu-ns/value	   1208732 ns/value
+BenchmarkParts/subset/c3-12       	      94	   1154704 B/value	      6848 allocs/value	   1415713 cpu-ns/value	   1212821 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1423921 cpu-ns/value	   1218394 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1425451 cpu-ns/value	   1219563 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1417482 cpu-ns/value	   1210280 ns/value
+BenchmarkParts/lines/c0-12        	      80	      3751 B/value	        95.26 allocs/value	     59614 cpu-ns/value	     59148 ns/value
+BenchmarkParts/lines/c0-12        	      84	      3751 B/value	        95.26 allocs/value	     59190 cpu-ns/value	     58721 ns/value
+BenchmarkParts/lines/c0-12        	      84	      3751 B/value	        95.26 allocs/value	     58288 cpu-ns/value	     57867 ns/value
+BenchmarkParts/lines/c0-12        	      79	      3751 B/value	        95.26 allocs/value	     58019 cpu-ns/value	     57500 ns/value
+BenchmarkParts/lines/c0-12        	      79	      3751 B/value	        95.26 allocs/value	     58924 cpu-ns/value	     58483 ns/value
+BenchmarkParts/lines/c1-12        	     535	      1202 B/value	         6.967 allocs/value	      9353 cpu-ns/value	      9123 ns/value
+BenchmarkParts/lines/c1-12        	     538	      1202 B/value	         6.967 allocs/value	      9319 cpu-ns/value	      9081 ns/value
+BenchmarkParts/lines/c1-12        	     531	      1202 B/value	         6.967 allocs/value	      9271 cpu-ns/value	      9071 ns/value
+BenchmarkParts/lines/c1-12        	     522	      1202 B/value	         6.967 allocs/value	      9546 cpu-ns/value	      9302 ns/value
+BenchmarkParts/lines/c1-12        	     522	      1202 B/value	         6.967 allocs/value	      9415 cpu-ns/value	      9197 ns/value
+PASS
+ok  	github.com/ZhijieGears/report/bench/compare	53.450s
+native	shaping	harfrust	mem 13147427
+native	shaping	harfrust	value 4172 4174 8827
+native	shaping	harfrust	value 4166 4167 8827
+native	shaping	harfrust	value 4111 4111 8827
+native	shaping	harfrust	value 4094 4094 8827
+native	shaping	harfrust	value 4253 4254 8827
+native	shaping	harfrust	cases 17/17
+native	subset	subsetter	mem 12401632
+native	subset	subsetter	value 191743 191783 654930
+native	subset	subsetter	value 194680 194666 654930
+native	subset	subsetter	value 196952 196955 654930
+native	subset	subsetter	value 195042 195011 654930
+native	subset	subsetter	value 197555 197561 654930
+native	subset	subsetter	cases 9/9
+native	lines	ICU4X	mem 527535
+native	lines	ICU4X	value 10417 10410 1510
+native	lines	ICU4X	value 10092 10087 1510
+native	lines	ICU4X	value 10114 10107 1510
+native	lines	ICU4X	value 10068 10064 1510
+native	lines	ICU4X	value 10111 10106 1510
+native	lines	ICU4X	cases 231/244
+footprint baseline heap_bytes 598272
+footprint own-shaping heap_bytes 36692912
+footprint gotext-shaping heap_bytes 61468568
+footprint textshape-shaping heap_bytes 22712992
+footprint own-subset heap_bytes 18577592
+footprint seehuhn-subset heap_bytes 38251224
+footprint textshape-subset heap_bytes 18875096
+footprint tdewolff-subset heap_bytes 19138144
+footprint own-lines heap_bytes 23566968
+footprint gotext-lines heap_bytes 673472
+load-all ns 592473894 cpu 614397000 heap_bytes 10016560
+load-all ns 596572197 cpu 616144000 heap_bytes 10016288
+load-all ns 599066658 cpu 620164000 heap_bytes 10010776
+load-all ns 599337364 cpu 619186000 heap_bytes 10010504
+load-all ns 594080734 cpu 615813000 heap_bytes 10010504
+load-unit barcode ns 241278375 cpu 250936000 heap_bytes 6978264
+load-unit barcode ns 232249254 cpu 242500000 heap_bytes 6978200
+load-unit barcode ns 237392407 cpu 248374000 heap_bytes 6978200
+load-unit barcode ns 235641708 cpu 245827000 heap_bytes 6978040
+load-unit barcode ns 235973520 cpu 246008000 heap_bytes 6978488
+load-unit calendar ns 956458 cpu 961000 heap_bytes 275056
+load-unit calendar ns 1278550 cpu 1276000 heap_bytes 275056
+load-unit calendar ns 1440366 cpu 1446000 heap_bytes 275216
+load-unit calendar ns 1376383 cpu 1382000 heap_bytes 275392
+load-unit calendar ns 975549 cpu 981000 heap_bytes 275216
+load-unit fonts ns 366429084 cpu 387406000 heap_bytes 2778960
+load-unit fonts ns 375026639 cpu 396286000 heap_bytes 2779024
+load-unit fonts ns 370224434 cpu 390761000 heap_bytes 2779088
+load-unit fonts ns 373984504 cpu 394192000 heap_bytes 2778960
+load-unit fonts ns 366120798 cpu 386366000 heap_bytes 2778960
+load-unit liberation ns 279849 cpu 287000 heap_bytes 56656
+load-unit liberation ns 263853 cpu 268000 heap_bytes 56656
+load-unit liberation ns 469444 cpu 476000 heap_bytes 56656
+load-unit liberation ns 287490 cpu 301000 heap_bytes 56656
+load-unit liberation ns 280511 cpu 284000 heap_bytes 56672
+load-unit noto-sans-arabic ns 151028 cpu 153000 heap_bytes 29632
+load-unit noto-sans-arabic ns 103269 cpu 108000 heap_bytes 29616
+load-unit noto-sans-arabic ns 89835 cpu 98000 heap_bytes 29616
+load-unit noto-sans-arabic ns 108488 cpu 113000 heap_bytes 29616
+load-unit noto-sans-arabic ns 151233 cpu 156000 heap_bytes 29616
+load-unit noto-sans-devanagari ns 96263 cpu 107000 heap_bytes 6576
+load-unit noto-sans-devanagari ns 133593 cpu 140000 heap_bytes 6576
+load-unit noto-sans-devanagari ns 99740 cpu 101000 heap_bytes 6592
+load-unit noto-sans-devanagari ns 130540 cpu 134000 heap_bytes 6576
+load-unit noto-sans-devanagari ns 125680 cpu 127000 heap_bytes 6576
+load-unit noto-sans-hebrew ns 81362 cpu 90000 heap_bytes 10672
+load-unit noto-sans-hebrew ns 136038 cpu 138000 heap_bytes 10672
+load-unit noto-sans-hebrew ns 90250 cpu 97000 heap_bytes 10672
+load-unit noto-sans-hebrew ns 124397 cpu 129000 heap_bytes 10688
+load-unit noto-sans-hebrew ns 73771 cpu 79000 heap_bytes 10688
+load-unit noto-sans-sc ns 116266 cpu 119000 heap_bytes 22600
+load-unit noto-sans-sc ns 114330 cpu 124000 heap_bytes 22600
+load-unit noto-sans-sc ns 104447 cpu 113000 heap_bytes 22600
+load-unit noto-sans-sc ns 95676 cpu 104000 heap_bytes 22600
+load-unit noto-sans-sc ns 107944 cpu 112000 heap_bytes 22600
+load-unit noto-sans-thai ns 88610 cpu 95000 heap_bytes 6576
+load-unit noto-sans-thai ns 69860 cpu 77000 heap_bytes 6576
+load-unit noto-sans-thai ns 104456 cpu 116000 heap_bytes 6576
+load-unit noto-sans-thai ns 84509 cpu 88000 heap_bytes 6576
+load-unit noto-sans-thai ns 109428 cpu 113000 heap_bytes 6576
+load-unit typeset ns 373823021 cpu 395817000 heap_bytes 2653560
+load-unit typeset ns 368281130 cpu 388945000 heap_bytes 2653464
+load-unit typeset ns 371712613 cpu 393643000 heap_bytes 2647936
+load-unit typeset ns 382276336 cpu 404744000 heap_bytes 2647984
+load-unit typeset ns 366561544 cpu 388024000 heap_bytes 2653560
+# other programs used 0.50 cores during the round
+# power profile: performance (was performance)
+# go version go1.27.5 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit fb86b15; 2026-12-19T11:18:51Z
+# parts: shaping, subset, lines; load: true; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/report/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/shaping/c0-12      	    3927	      2623 B/value	        22.00 allocs/value	     18719 cpu-ns/value	     18315 ns/value
+BenchmarkParts/shaping/c0-12      	    3733	      2623 B/value	        22.00 allocs/value	     18908 cpu-ns/value	     18441 ns/value
+BenchmarkParts/shaping/c0-12      	    3817	      2623 B/value	        22.00 allocs/value	     18700 cpu-ns/value	     18230 ns/value
+BenchmarkParts/shaping/c0-12      	    3734	      2623 B/value	        22.00 allocs/value	     18743 cpu-ns/value	     18238 ns/value
+BenchmarkParts/shaping/c0-12      	    3864	      2623 B/value	        22.00 allocs/value	     18716 cpu-ns/value	     18218 ns/value
+BenchmarkParts/shaping/c1-12      	   13054	      1928 B/value	        48.82 allocs/value	      5708 cpu-ns/value	      5381 ns/value
+BenchmarkParts/shaping/c1-12      	   12817	      1928 B/value	        48.82 allocs/value	      5784 cpu-ns/value	      5463 ns/value
+BenchmarkParts/shaping/c1-12      	   13078	      1928 B/value	        48.82 allocs/value	      5705 cpu-ns/value	      5390 ns/value
+BenchmarkParts/shaping/c1-12      	   12998	      1928 B/value	        48.82 allocs/value	      5715 cpu-ns/value	      5407 ns/value
+BenchmarkParts/shaping/c1-12      	   12967	      1928 B/value	        48.82 allocs/value	      5736 cpu-ns/value	      5416 ns/value
+BenchmarkParts/shaping/c2-12      	     573	     28959 B/value	       338.8 allocs/value	    123492 cpu-ns/value	    118799 ns/value
+BenchmarkParts/shaping/c2-12      	     570	     28959 B/value	       338.8 allocs/value	    122920 cpu-ns/value	    118076 ns/value
+BenchmarkParts/shaping/c2-12      	     580	     28959 B/value	       338.8 allocs/value	    122305 cpu-ns/value	    117766 ns/value
+BenchmarkParts/shaping/c2-12      	     585	     28959 B/value	       338.8 allocs/value	    120791 cpu-ns/value	    116124 ns/value
+BenchmarkParts/shaping/c2-12      	     590	     28959 B/value	       338.8 allocs/value	    122148 cpu-ns/value	    117173 ns/value
+BenchmarkParts/subset/c0-12       	     504	   1037419 B/value	        35.00 allocs/value	    414170 cpu-ns/value	    244717 ns/value
+BenchmarkParts/subset/c0-12       	     526	   1037419 B/value	        35.00 allocs/value	    405796 cpu-ns/value	    239790 ns/value
+BenchmarkParts/subset/c0-12       	     518	   1037419 B/value	        35.00 allocs/value	    414651 cpu-ns/value	    244625 ns/value
+BenchmarkParts/subset/c0-12       	     526	   1037419 B/value	        35.00 allocs/value	    407642 cpu-ns/value	    242138 ns/value
+BenchmarkParts/subset/c0-12       	     538	   1037419 B/value	        35.00 allocs/value	    412418 cpu-ns/value	    240274 ns/value
+BenchmarkParts/subset/c1-12       	      25	   5787098 B/value	      7791 allocs/value	   6395698 cpu-ns/value	   5403194 ns/value
+BenchmarkParts/subset/c1-12       	      25	   5787021 B/value	      7791 allocs/value	   6333609 cpu-ns/value	   5418846 ns/value
+BenchmarkParts/subset/c1-12       	      24	   5787292 B/value	      7791 allocs/value	   6383977 cpu-ns/value	   5414949 ns/value
+BenchmarkParts/subset/c1-12       	      24	   5787306 B/value	      7791 allocs/value	   6364954 cpu-ns/value	   5433472 ns/value
+BenchmarkParts/subset/c1-12       	      22	   5786701 B/value	      7791 allocs/value	   6420788 cpu-ns/value	   5468469 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256481 B/value	      6155 allocs/value	   1297327 cpu-ns/value	   1088331 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256360 B/value	      6155 allocs/value	   1294394 cpu-ns/value	   1089775 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256201 B/value	      6155 allocs/value	   1293210 cpu-ns/value	   1091750 ns/value
+BenchmarkParts/subset/c2-12       	     120	   1256406 B/value	      6155 allocs/value	   1303213 cpu-ns/value	   1096029 ns/value
+BenchmarkParts/subset/c2-12       	     121	   1256309 B/value	      6155 allocs/value	   1296840 cpu-ns/value	   1088069 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1416249 cpu-ns/value	   1211064 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1407897 cpu-ns/value	   1207387 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1398179 cpu-ns/value	   1197993 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1402596 cpu-ns/value	   1196272 ns/value
+BenchmarkParts/subset/c3-12       	     100	   1154704 B/value	      6848 allocs/value	   1388292 cpu-ns/value	   1188174 ns/value
+BenchmarkParts/lines/c0-12        	      82	      3751 B/value	        95.26 allocs/value	     59121 cpu-ns/value	     58740 ns/value
+BenchmarkParts/lines/c0-12        	      81	      3751 B/value	        95.26 allocs/value	     59445 cpu-ns/value	     58864 ns/value
+BenchmarkParts/lines/c0-12        	      81	      3751 B/value	        95.26 allocs/value	     57555 cpu-ns/value	     57092 ns/value
+BenchmarkParts/lines/c0-12        	      80	      3751 B/value	        95.26 allocs/value	     58179 cpu-ns/value	     57793 ns/value
+BenchmarkParts/lines/c0-12        	      81	      3751 B/value	        95.26 allocs/value	     57879 cpu-ns/value	     57501 ns/value
+BenchmarkParts/lines/c1-12        	     534	      1202 B/value	         6.967 allocs/value	      9405 cpu-ns/value	      9191 ns/value
+BenchmarkParts/lines/c1-12        	     522	      1202 B/value	         6.967 allocs/value	      9473 cpu-ns/value	      9222 ns/value
+BenchmarkParts/lines/c1-12        	     541	      1202 B/value	         6.967 allocs/value	      9251 cpu-ns/value	      9043 ns/value
+BenchmarkParts/lines/c1-12        	     531	      1202 B/value	         6.967 allocs/value	      9430 cpu-ns/value	      9197 ns/value
+BenchmarkParts/lines/c1-12        	     529	      1202 B/value	         6.967 allocs/value	      9378 cpu-ns/value	      9130 ns/value
+PASS
+ok  	github.com/ZhijieGears/report/bench/compare	53.592s
+native	shaping	harfrust	value 4486 4488 8827
+native	shaping	harfrust	value 4153 4154 8827
+native	shaping	harfrust	value 4180 4178 8827
+native	shaping	harfrust	value 4113 4113 8827
+native	shaping	harfrust	value 4189 4190 8827
+native	shaping	harfrust	cases 17/17
+native	subset	subsetter	value 197610 197261 654930
+native	subset	subsetter	value 193577 193283 654930
+native	subset	subsetter	value 194478 194261 654930
+native	subset	subsetter	value 191843 191588 654930
+native	subset	subsetter	value 194184 194150 654930
+native	subset	subsetter	cases 9/9
+native	lines	ICU4X	value 10200 10197 1510
+native	lines	ICU4X	value 10214 10215 1510
+native	lines	ICU4X	value 10240 10239 1510
+native	lines	ICU4X	value 10186 10186 1510
+native	lines	ICU4X	value 10220 10220 1510
+native	lines	ICU4X	cases 231/244
+# other programs used 0.48 cores during the round
+readings of bench/results/2026-12-19-fb86b15 written to candidates.yaml:
+  shaping / 自己写: cases 17/17 ns [17999 18238] cpu [18493 18719] alloc [2623 2623] mem [36094640]
+  shaping / go-text/typesetting: cases 15/17 ns [5426 5407] cpu [5735 5715] alloc [1928 1928] mem [60870296]
+  shaping / textshape: cases 16/17 ns [119721 117766] cpu [124712 122305] alloc [28959 28959] mem [22114720]
+  subset / 自己写: cases 9/9 ns [244749 242138] cpu [413443 412418] alloc [1037419 1037419] mem [17979320]
+  subset / seehuhn sfnt: cases 9/9 ns [5520653 5418846] cpu [6453015 6383977] alloc [5787596 5787098] mem [37652952]
+  subset / textshape: cases 9/9 ns [1100428 1089775] cpu [1314374 1296840] alloc [1256374 1256360] mem [18276824]
+  subset / tdewolff/font: cases 9/9 ns [1212821 1197993] cpu [1417482 1402596] alloc [1154704 1154704] mem [18539872]
+  lines / 自己写: cases 231/244 ns [58483 57793] cpu [58924 58179] alloc [3751 3751] mem [22968696]
+  lines / go-text/typesetting: cases 0/244 ns [9123 9191] cpu [9353 9405] alloc [1202 1202] mem [75200]
+  shaping / harfrust: cases 17/17 ns [4166 4180] cpu [4167 4178] alloc [8827 8827] mem [13147427]
+  subset / subsetter: cases 9/9 ns [195042 194184] cpu [195011 194150] alloc [654930 654930] mem [12401632]
+  lines / ICU4X: cases 231/244 ns [10111 10214] cpu [10106 10215] alloc [1510 1510] mem [527535]
+  load, all units at startup: ns [596572197] mem [10010776]
+  load, barcode alone: ns [235973520] cpu [246008000] mem [6978200]
+  load, calendar alone: ns [1278550] cpu [1276000] mem [275216]
+  load, fonts alone: ns [370224434] cpu [390761000] mem [2778960]
+  load, liberation alone: ns [280511] cpu [287000] mem [56656]
+  load, noto-sans-arabic alone: ns [108488] cpu [113000] mem [29616]
+  load, noto-sans-devanagari alone: ns [125680] cpu [127000] mem [6576]
+  load, noto-sans-hebrew alone: ns [90250] cpu [97000] mem [10672]
+  load, noto-sans-sc alone: ns [107944] cpu [113000] mem [22600]
+  load, noto-sans-thai alone: ns [88610] cpu [95000] mem [6576]
+  load, typeset alone: ns [371712613] cpu [393643000] mem [2653464]
+REPORT-BENCH DONE exit=0
