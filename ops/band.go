@@ -114,6 +114,20 @@ type layouter struct {
 	warn     *warnings
 	maxBand  float64
 	deferred *deferrals
+	// err is the first error of the typesetting engine; the band being laid out fails with it.
+	err error
+}
+
+// typeset lays out a text; an engine error is kept in l.err and gives no lines.
+func (l *layouter) typeset(s string, st typeset.Style, dir typeset.Direction, width float64) typeset.Text {
+	if l.err != nil {
+		return typeset.Text{}
+	}
+	t, err := l.env.Fonts.TS.Layout(l.ctx, s, st, dir, width)
+	if err != nil {
+		l.err = err
+	}
+	return t
 }
 
 // deferrals are the texts drawn into forms when their values become known. (ISO 32000-1 8.10)
@@ -193,6 +207,9 @@ func (l *layouter) layoutBand(b *band, ev eval) (*block, error) {
 						return err
 					}
 					lines, _ := l.lines(e, s, e.h)
+					if l.err != nil {
+						return l.err
+					}
 					l.drawText(form.Content, e, lines, 0, e.h, e.h)
 					form.Define()
 					return nil
@@ -211,6 +228,9 @@ func (l *layouter) layoutBand(b *band, ev eval) (*block, error) {
 		}
 		height = max(height, e.y+p.h)
 		els = append(els, p)
+	}
+	if l.err != nil {
+		return nil, l.err
 	}
 	if height > l.maxBand {
 		height = l.maxBand
@@ -296,7 +316,7 @@ func (l *layouter) later(e element, ev eval, f func() error) {
 
 func (l *layouter) lines(e element, s string, _ float64) ([]typeset.Line, float64) {
 	st := e.style
-	t := l.env.Fonts.TS.Layout(s, typeset.Style{Font: st.font, Size: st.size, Language: l.m.locale}, st.dir, e.w-2*st.padding)
+	t := l.typeset(s, typeset.Style{Font: st.font, Size: st.size, Language: l.m.locale}, st.dir, e.w-2*st.padding)
 	l.warn.addMissing(t.Missing)
 	if s == "" {
 		return nil, 0
@@ -448,9 +468,14 @@ func (l *layouter) barcode(e element, ev eval, h float64) (func(c *pdf.Content, 
 		textH := 0.0
 		if e.barcode.human && text != "" {
 			st := e.style
-			t := l.env.Fonts.TS.Layout(text, typeset.Style{Font: st.font, Size: st.size, Language: l.m.locale}, typeset.LTR, 0)
-			line = t.Lines[:1]
+			t := l.typeset(text, typeset.Style{Font: st.font, Size: st.size, Language: l.m.locale}, typeset.LTR, 0)
+			if len(t.Lines) > 0 {
+				line = t.Lines[:1]
+			}
 			textH = st.lineHeight()
+		}
+		if l.err != nil {
+			return nil, l.err
 		}
 		n := float64(quiet[0] + len(modules) + quiet[1])
 		mw := e.w / n

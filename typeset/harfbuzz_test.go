@@ -1,12 +1,18 @@
-package typeset
+package typeset_test
 
 import (
 	"bufio"
+	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
+
+	gofont "github.com/go-text/typesetting/font"
+
+	"github.com/ZhijieGears/report/typeset"
 )
 
 // TestHarfBuzzSuites runs shaping tests of HarfBuzz's test suite (github.com/harfbuzz/harfbuzz test/shape/data, as
@@ -16,12 +22,13 @@ import (
 // itself disables (DISABLED there: rounding, non-Unicode cmaps). Each line is font;options;characters;expected
 // glyphs, as hb-shape writes them: names or indices, absolute positions @x,y when not zero. Selected from go-text/typesetting-utils v0.0.0-20260419141703-4ffe8874dabc (harfbuzz/harfbuzz_reference).
 func TestHarfBuzzSuites(t *testing.T) {
-	ts := New(NewCollection())
+	ts := typeset.New(typeset.NewCollection(), engine(t))
 	files, _ := filepath.Glob(filepath.Join("testdata", "harfbuzz", "*", "tests", "*.tests"))
 	if len(files) == 0 {
 		t.Fatal("no test files")
 	}
-	fonts := map[string]*Font{}
+	fonts := map[string]*typeset.Font{}
+	names := map[string]*gofont.Font{}
 	n := 0
 	for _, path := range files {
 		f, err := os.Open(path)
@@ -47,12 +54,17 @@ func TestHarfBuzzSuites(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if font, err = ParseFont(b); err != nil {
+				if font, err = typeset.ParseFont(b); err != nil {
 					t.Fatalf("%s: %v", fontPath, err)
 				}
 				fonts[fontPath] = font
+				face, err := gofont.ParseTTF(bytes.NewReader(b))
+				if err != nil {
+					t.Fatalf("%s: %v", fontPath, err)
+				}
+				names[fontPath] = face.Font
 			}
-			o, names, positions := options(parts[1])
+			o, withNames, positions := options(parts[1])
 			var text []rune
 			for _, u := range strings.Split(parts[2], ",") {
 				v, err := strconv.ParseUint(strings.TrimPrefix(u, "U+"), 16, 32)
@@ -61,11 +73,11 @@ func TestHarfBuzzSuites(t *testing.T) {
 				}
 				text = append(text, rune(v))
 			}
-			glyphs, err := ts.Shape(font, text, o)
+			glyphs, err := ts.Shape(context.Background(), font, text, o)
 			if err != nil {
 				t.Fatalf("%s:%d: %v", path, line, err)
 			}
-			if got := serialize(font, glyphs, names, positions); got != parts[3] && parts[3] != "*" {
+			if got := serialize(names[fontPath], glyphs, withNames, positions); got != parts[3] && parts[3] != "*" {
 				t.Errorf("%s:%d: got %s, want %s", path, line, got, parts[3])
 			}
 			n++
@@ -77,8 +89,8 @@ func TestHarfBuzzSuites(t *testing.T) {
 
 // options reads hb-shape's options: --features, --font-size (the scale), --remove-default-ignorables, and whether
 // glyphs are written by name and with positions. (as go-text/typesetting v0.3.5 harfbuzz/harfbuzz_shape_input_test.go reads them)
-func options(s string) (ShapeOptions, bool, bool) {
-	o := ShapeOptions{}
+func options(s string) (typeset.ShapeOptions, bool, bool) {
+	o := typeset.ShapeOptions{}
 	names, positions := true, true
 	for _, f := range strings.Fields(s) {
 		k, v, _ := strings.Cut(f, "=")
@@ -100,7 +112,7 @@ func options(s string) (ShapeOptions, bool, bool) {
 
 // serialize writes glyphs as hb-shape does with --ned and --no-clusters: absolute positions (pen plus offset)
 // after @ unless both are 0. (as go-text/typesetting v0.3.5 harfbuzz/harfbuzz_shape_test.go writes them)
-func serialize(f *Font, glyphs []ShapedGlyph, names, positions bool) string {
+func serialize(f *gofont.Font, glyphs []typeset.ShapedGlyph, names, positions bool) string {
 	var b strings.Builder
 	b.WriteString("[")
 	x, y := 0, 0
@@ -108,7 +120,7 @@ func serialize(f *Font, glyphs []ShapedGlyph, names, positions bool) string {
 		if i > 0 {
 			b.WriteString("|")
 		}
-		if name := f.GlyphName(g.ID); names && name != "" {
+		if name := f.GlyphName(gofont.GID(g.ID)); names && name != "" {
 			b.WriteString(name)
 		} else if names {
 			// hb-shape names a glyph the font gives no name gid<index>. (go-text/typesetting v0.3.5 harfbuzz/harfbuzz_shape_test.go)

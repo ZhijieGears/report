@@ -1,5 +1,0 @@
-{"note": "Where go-text/typesetting v0.3.5 shapes otherwise than HarfBuzz 15.0.0 (also 8.3.0, 10.2.0 and 11.2.0, through uharfbuzz 0.39.0, 0.45.0 and 0.50.0): in Noto Sans Arabic 2.013 the ccmp feature splits an isolated teh marbuta (U+0629) and noon (U+0646) into a dotless letter and its dots; go-text keeps the font's precomposed isolated glyph, which HarfBuzz gives with ccmp off. Per text: HarfBuzz's glyphs (index, cluster, advance, x and y offset) and go-text's in their place.",
- "differs": [
-  {"text": "فاتورة رقم ١٢٣", "harfbuzz": [[287, 5, 0, 45, 77], [92, 5, 471, 0, 0], [30, 4, 369, -40, 0]], "gotext": [[771, 5, 471, 0, 0], [30, 4, 409, 0, 0]]},
-  {"text": "پاکستان گزارش", "harfbuzz": [[282, 6, 0, 256, -168], [80, 6, 685, 0, 0]], "gotext": [[761, 6, 685, 0, 0]]}
- ]}

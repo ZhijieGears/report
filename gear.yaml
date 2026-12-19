@@ -15,7 +15,8 @@ config:
       items: {type: string}
       description: >-
         Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE):
-        each font raw file, fonts (the typesetter over all of them, which loads every font file), and barcode and
+        each font raw file, typeset (the engine module), fonts (the typesetter over all of them, which loads every
+        font file and the engine), and barcode and
         calendar, the Gears the reports call for barcodes and dates (which of their own units load lazily is their
         configs' lazy, under needs.<Gear>).
     needs:
@@ -79,6 +80,14 @@ data:
     sha256: 79f91cb0fd1bbdc610e0699b878062d8dca42dc52a57701f0bcddbfe271a1bbf
     license: OFL-1.1
     attribution: "Noto Sans Devanagari 2.007, Regular and Bold (https://github.com/notofonts/devanagari, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: typeset
+    file: typeset.wasm
+    version: "0.16.2-icu4x2.4.0"
+    release: https://github.com/ZhijieGears/report/releases/download/data/typeset/0.16.2-icu4x2.4.0/typeset.wasm
+    size: 2511995
+    sha256: df2e682858dca27bde3c1eed726353bd73b1d5db1656909172daa112c4b654a7
+    license: MIT AND Apache-2.0 AND Unicode-3.0
+    attribution: "harfrust 0.16.2 (https://github.com/harfbuzz/harfrust, MIT), ICU4X 2.4.0's icu_segmenter and icu_properties with their compiled data (https://github.com/unicode-org/icu4x, Unicode-3.0), and the crates of data/typeset/Cargo.lock (MIT or Apache-2.0, read-fonts and its fontations crates MIT OR Apache-2.0, the zerovec family Unicode-3.0), behind data/typeset/src/lib.rs, built for WebAssembly with Rust 1.99.1 by data/typeset/build.sh"
 provided: []
 services: []
 needs:

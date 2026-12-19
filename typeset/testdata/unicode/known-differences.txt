@@ -1,0 +1,44 @@
+# The lines of Unicode 18.0.0's LineBreakTest.txt and GraphemeBreakTest.txt (the part before #) on which
+# go-text/typesetting v0.3.5's segmenter, which implements the rules of Unicode 17.0, answers otherwise: UAX #14's
+# new rules for the ideographic space before GL, the soft hyphen (class HH) and East Asian combining marks, and UAX
+# #29's rule GB9c extended to more conjunct linkers. typeset/unicode_test.go holds them to differing, and nothing else.
+LineBreakTest	× 3000 × 16FE4 ÷
+LineBreakTest	× 3000 × 0308 × 16FE4 ÷
+LineBreakTest	× 3000 × 00A0 ÷
+LineBreakTest	× 3000 × 0308 × 00A0 ÷
+LineBreakTest	× 0009 × 16FE4 ÷
+LineBreakTest	× 0009 × 0308 × 16FE4 ÷
+LineBreakTest	× 0009 × 00A0 ÷
+LineBreakTest	× 0009 × 0308 × 00A0 ÷
+LineBreakTest	× 00AD × 2757 ÷
+LineBreakTest	× 00AD × 0308 × 2757 ÷
+LineBreakTest	× 00AD × 00A7 ÷
+LineBreakTest	× 00AD × 0308 × 00A7 ÷
+LineBreakTest	× 00AD × 2630 ÷
+LineBreakTest	× 00AD × 0308 × 2630 ÷
+LineBreakTest	× 00AD × 25CC ÷
+LineBreakTest	× 00AD × 0308 × 25CC ÷
+LineBreakTest	× 00AD × 0023 ÷
+LineBreakTest	× 00AD × 0308 × 0023 ÷
+LineBreakTest	× 00AD × 05D0 ÷
+LineBreakTest	× 00AD × 0308 × 05D0 ÷
+LineBreakTest	× 00AD × 0E01 ÷
+LineBreakTest	× 00AD × 0308 × 0E01 ÷
+LineBreakTest	× 00AD × 1F8FF ÷
+LineBreakTest	× 00AD × 0308 × 1F8FF ÷
+LineBreakTest	× 00AD × EFFFD ÷
+LineBreakTest	× 00AD × 0308 × EFFFD ÷
+LineBreakTest	× 005A × 002D × 0031 × 201C × 83B1 ÷ 8D1D ÷ 96F7 ÷ 5E0C ÷ 7279 × 00B7 ÷ 9A6C ÷ 65AF × 201D ÷ 53F7 ÷ 662F ÷ 5FB7 ÷ 56FD ÷ 56FD ÷ 5BB6 ÷ 6D77 ÷ 519B ÷ 66A8 ÷ 6218 ÷ 4E89 ÷ 6D77 ÷ 519B ÷ 4E8E ÷ 0031 × 0039 × 0033 × 0030 ÷ 5E74 ÷ 4EE3 ÷
+LineBreakTest	× 0055 × 006E × 0065 × 0020 ÷ 006E × 0075 × 0069 × 0074 × 002C × 0020 ÷ 2013 × 00A0 × 0063 × 2019 × 0065 × 0073 × 0074 × 0020 ÷ 0074 × 006F × 0075 × 006A × 006F × 0075 × 0072 × 0073 × 0020 ÷ 006C × 0061 × 0020 ÷ 006E × 0075 × 0069 × 0074 × 0020 ÷ 0064 × 0061 × 006E × 0073 × 0020 ÷ 006C × 0065 × 0020 ÷ 0074 × 006F × 006D × 0062 × 0065 × 0061 × 0075 × 002C × 00A0 × 2013 × 0020 ÷ 0049 × 006C × 0020 ÷ 0073 × 2019 × 00E9 × 0076 × 0065 × 0069 × 006C × 006C × 0061 × 002E ÷
+LineBreakTest	× 8BD7 ÷ 7ECF × 00B7 ÷ 79E6 ÷ 98CE × 30FB ÷ 84B9 ÷ 846D ÷
+LineBreakTest	× 0028 × 0034 × 00B7 × 0029 × 0024 ÷
+GraphemeBreakTest	÷ 094D × 0915 ÷
+GraphemeBreakTest	÷ 094D × 0308 × 0915 ÷
+GraphemeBreakTest	÷ 1CF5 × 0915 ÷
+GraphemeBreakTest	÷ 1CF5 × 0308 × 0915 ÷
+GraphemeBreakTest	÷ 0061 × 094D × 0924 ÷
+GraphemeBreakTest	÷ 003F × 094D × 0924 ÷
+GraphemeBreakTest	÷ 1B05 × 1B44 × 1B33 × 1B03 ÷
+GraphemeBreakTest	÷ 1CF5 × 0995 ÷
+GraphemeBreakTest	÷ 1CF6 × 09AA ÷
+GraphemeBreakTest	÷ 11A3A × 11A0B ÷

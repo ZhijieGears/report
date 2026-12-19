@@ -72,6 +72,9 @@ func RenderOverprint(ctx context.Context, env Env, req *gen.OverprintRequest) (*
 		var results []gen.FieldResult
 		for _, f := range fields {
 			r := l.fit(page.Content, f.f, f.e, sheet[f.f.Name])
+			if l.err != nil {
+				return nil, l.err
+			}
 			if r.Clipped {
 				warn.add("text_clipped", fmt.Sprintf("/sheets/%d/%s", i, f.f.Name))
 			}
@@ -98,10 +101,9 @@ func (l *layouter) fit(c *pdf.Content, f gen.Field, e element, value string) gen
 	}
 	x, top := e.x, l.m.pageH-e.y
 	avail := e.w - 2*e.style.padding
-	ts := l.env.Fonts.TS
 	minSize := f.MinSizePt.Or(6)
 	layout := func(st style, s string, width float64) typeset.Text {
-		t := ts.Layout(s, typeset.Style{Font: st.font, Size: st.size, Language: l.m.locale}, st.dir, width)
+		t := l.typeset(s, typeset.Style{Font: st.font, Size: st.size, Language: l.m.locale}, st.dir, width)
 		l.warn.addMissing(t.Missing)
 		return t
 	}

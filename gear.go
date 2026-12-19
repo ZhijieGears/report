@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"errors"
 	"net/http"
+	"runtime"
 
 	"github.com/ZhijieGears/barcode"
 	barcodegen "github.com/ZhijieGears/barcode/gen"
@@ -32,8 +33,8 @@ type Gear struct {
 var _ gen.Handler = (*Gear)(nil)
 
 // New builds the Gear on the data installed in dataDir (launchpad gears/README.md section 2.5). Its load units:
-// each font raw file (gear.yaml data), parsed into fonts under the file's own name; fonts, the typesetter over all of
-// them; and the two Gears of gear.yaml needs (launchpad gears/README.md section 2.2), barcode for barcodes and
+// each font raw file (gear.yaml data), parsed into fonts under the file's own name; typeset, the engine module
+// compiled for up to four calls at once; fonts, the typesetter over all of them; and the two Gears of gear.yaml needs (launchpad gears/README.md section 2.2), barcode for barcodes and
 // calendar for dates, each opened on its own directory and config, which c.Need gives.
 func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	units := gearkit.NewUnits(c)
@@ -59,9 +60,20 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	engine := gearkit.Unit(units, "typeset", func() (*typeset.Engine, error) {
+		b, err := set.File("typeset")
+		if err != nil {
+			return nil, err
+		}
+		return typeset.NewEngine(b, min(runtime.GOMAXPROCS(0), 4), typeset.Dictionary)
+	})
 	g := &Gear{
 		set: set,
 		fonts: gearkit.Unit(units, "fonts", func() (*ops.Fonts, error) {
+			e, err := engine()
+			if err != nil {
+				return nil, err
+			}
 			all := make([][]*typeset.Font, len(files))
 			for i, f := range files {
 				fs, err := f()
@@ -70,7 +82,7 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 				}
 				all[i] = fs
 			}
-			return ops.NewFonts(all), nil
+			return ops.NewFonts(all, e), nil
 		}),
 		barcode: gearkit.Unit(units, "barcode", func() (*barcode.Gear, error) {
 			x, _, err := barcode.New(bDir, bConfig)

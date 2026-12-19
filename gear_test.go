@@ -235,6 +235,7 @@ func TestCasesOverHTTP(t *testing.T) {
 // note (launchpad gears/README.md section 2.5: one case per unit).
 var unitCase = map[string]struct{ file, note string }{
 	"fonts":                {"renderReport.json", grouped},
+	"typeset":              {"renderReport.json", grouped},
 	"liberation":           {"renderReport.json", grouped},
 	"calendar":             {"renderReport.json", grouped},
 	"barcode":              {"renderReport.json", "barcodes and images: EAN-13 with its text, QR, images by name and from cells; bad values warned of"},

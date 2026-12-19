@@ -60,7 +60,7 @@ type Fonts struct {
 
 // NewFonts orders the fonts of the raw files (in FontFiles order) into one collection: within a file, regular
 // before bold and upright before italic, so the first match of a style is the plain face. (CSS Fonts Level 4 section 5.2 orders a fallback by style likewise)
-func NewFonts(files [][]*typeset.Font) *Fonts {
+func NewFonts(files [][]*typeset.Font, e *typeset.Engine) *Fonts {
 	var all []*typeset.Font
 	for i, fs := range files {
 		fixFamily(FontFiles[i], fs)
@@ -73,7 +73,7 @@ func NewFonts(files [][]*typeset.Font) *Fonts {
 		})
 		all = append(all, fs...)
 	}
-	return &Fonts{TS: typeset.New(typeset.NewCollection(all...))}
+	return &Fonts{TS: typeset.New(typeset.NewCollection(all...), e)}
 }
 
 // sansFirst sorts Liberation Sans before Serif and Mono, so fallback text in Latin takes the sans-serif face. (contract/openapi.yaml)

@@ -1,21 +1,20 @@
 package typeset
 
 import (
+	"context"
+	"encoding/binary"
 	"slices"
 	"strings"
-	"sync"
 	"unicode"
 
-	"github.com/go-text/typesetting/font"
-	"github.com/go-text/typesetting/harfbuzz"
-	"github.com/go-text/typesetting/language"
 	"github.com/go-text/typesetting/segmenter"
 
 	"github.com/ZhijieGears/report/typeset/internal/bidi"
 )
 
 // Collection is the ordered set of fonts text is set in: a character the requested font lacks takes the first font
-// of the collection that has it, preferring one of the same boldness and slant. (CSS Fonts Level 4 section 5.2 falls back in the same way)
+// of the collection that has it, preferring one of the same boldness and slant (CSS Fonts Level 4 section 5.2 falls
+// back in the same way).
 type Collection struct {
 	fonts []*Font
 }
@@ -48,11 +47,8 @@ func (c *Collection) Find(family string, bold, italic bool) *Font {
 	return best
 }
 
-func (c *Collection) Covers(r rune) bool {
-	return slices.ContainsFunc(c.fonts, func(f *Font) bool { return f.Has(r) })
-}
-
-// Direction is the base direction of a paragraph (UAX #9 P2, P3 for Auto: the first strong character decides). (Unicode 17.0)
+// Direction is the base direction of a paragraph (UAX #9 P2 and P3 for Auto: the first strong character decides;
+// Unicode 18.0).
 type Direction int
 
 const (
@@ -62,7 +58,7 @@ const (
 )
 
 // Style is the font, size in points and language of a text. The language (BCP 47) selects the localized forms of
-// the font for shaping (OpenType language systems). (OpenType 1.9.1, the GSUB and GPOS language systems)
+// the font for shaping (OpenType 1.9.1, the GSUB and GPOS language systems).
 type Style struct {
 	Font     *Font
 	Size     float64
@@ -71,7 +67,7 @@ type Style struct {
 
 // Ascent, Descent and LineHeight are the requested font's metrics at the size, in points: a line of the text is
 // LineHeight high with its baseline Ascent below its top, whichever fallback fonts the line uses, so lines are
-// evenly spaced. (OpenType 1.9.1, hhea; CSS 2.1 section 10.8.1 for the line box)
+// evenly spaced (OpenType 1.9.1, hhea; CSS 2.1 section 10.8.1 for the line box).
 func (s Style) Ascent() float64 { return float64(s.Font.ascent) * s.Size / float64(s.Font.upem) }
 
 func (s Style) Descent() float64 {
@@ -100,7 +96,8 @@ type Line struct {
 	Width  float64
 	RTL    bool
 	// Text is the line's characters in logical order, trailing white space left out. Plain is true when the glyphs
-	// read back as that text in visual order: every cluster one glyph, nothing right-to-left. (ISO 32000-1 14.9.4 needs it for ActualText otherwise)
+	// read back as that text in visual order: every cluster one glyph, nothing right-to-left (ISO 32000-1 14.9.4 needs
+	// ActualText otherwise).
 	Text  string
 	Plain bool
 }
@@ -119,116 +116,77 @@ func (t Text) Width() float64 {
 }
 
 type Typesetter struct {
-	col  *Collection
-	pool sync.Pool
+	col *Collection
+	e   *Engine
 }
 
-func New(c *Collection) *Typesetter {
-	t := &Typesetter{col: c}
-	t.pool.New = func() any { return &shaper{t: t, fonts: map[*Font]*harfbuzz.Font{}, buf: harfbuzz.NewBuffer()} }
-	return t
-}
+func New(c *Collection, e *Engine) *Typesetter { return &Typesetter{col: c, e: e} }
 
 func (t *Typesetter) Collection() *Collection { return t.col }
 
-// Layout sets text in the style: one paragraph per mandatory break (UAX #14 classes BK, CR, LF, NL), each broken
-// into lines no wider than width points where the text allows (width <= 0: no breaking but the mandatory ones). (Unicode 17.0)
-func (t *Typesetter) Layout(text string, st Style, dir Direction, width float64) Text {
-	s := t.pool.Get().(*shaper) //nolint:forcetypeassert // the pool holds only shapers
-	defer t.pool.Put(s)
-	return s.layout(text, st, dir, width)
+// Layout sets text in the style: one paragraph per mandatory break (UAX #14 classes BK, CR, LF and NL), each broken
+// into lines no wider than width points where the text allows (width <= 0: no breaking but the mandatory ones;
+// Unicode 18.0).
+func (t *Typesetter) Layout(ctx context.Context, text string, st Style, dir Direction, width float64) (Text, error) {
+	var out Text
+	err := t.e.with(ctx, func(s *session) error {
+		l := &layout{t: t, s: s, missing: map[rune]bool{}}
+		var err error
+		out, err = l.run(text, st, dir, width)
+		return err
+	})
+	return out, err
 }
 
-type shaper struct {
-	t     *Typesetter
-	fonts map[*Font]*harfbuzz.Font
-	buf   *harfbuzz.Buffer
-	bidi  bidi.Paragraph
-	seg   segmenter.Segmenter
-	graph segmenter.Segmenter
+// layout is one text being laid out in one instance of the engine.
+type layout struct {
+	t       *Typesetter
+	s       *session
+	missing map[rune]bool
+	order   []rune
 
 	runes  []rune
-	levels []bidi.Level
+	levels []int
 	fontOf []*Font
-	script []language.Script
+	script []uint32
 	adv    []float64
-	brk    []bool
-}
-
-func (s *shaper) hb(f *Font) *harfbuzz.Font {
-	h, ok := s.fonts[f]
-	if !ok {
-		h = harfbuzz.NewFont(font.NewFace(f.font))
-		s.fonts[f] = h
-	}
-	return h
 }
 
 type item struct {
 	start, end int
-	level      bidi.Level
+	level      int
 	glyphs     []shaped
 }
 
+// shaped is a glyph with the index in the paragraph of the first character of its cluster.
 type shaped struct {
 	Glyph
 	cluster int
 }
 
-func (s *shaper) layout(text string, st Style, dir Direction, width float64) Text {
+func (l *layout) run(text string, st Style, dir Direction, width float64) (Text, error) {
 	var out Text
 	all := []rune(strings.ReplaceAll(text, "\t", " "))
-	missing := map[rune]bool{}
-	paraStart := 0
-	var breaks []int
-	for _, b := range s.lineBreaks(all) {
-		breaks = append(breaks, b.At-paraStart)
-		if !b.Mandatory && b.At < len(all) {
+	start := 0
+	for i := 0; i <= len(all); i++ {
+		if i < len(all) && !isBreakClass(all[i]) {
 			continue
 		}
-		para := all[paraStart:b.At]
-		if b.Mandatory {
-			for len(para) > 0 && isBreakClass(para[len(para)-1]) {
-				para = para[:len(para)-1]
-			}
+		lines, err := l.paragraph(all[start:i], st, dir, width)
+		if err != nil {
+			return out, err
 		}
-		for i := range breaks {
-			breaks[i] = min(breaks[i], len(para))
+		out.Lines = append(out.Lines, lines...)
+		if i+1 < len(all) && all[i] == '\r' && all[i+1] == '\n' {
+			i++
 		}
-		out.Lines = append(out.Lines, s.paragraph(para, breaks, st, dir, width, missing, &out.Missing)...)
-		paraStart, breaks = b.At, nil
+		start = i + 1
 	}
-	if len(all) == 0 || isBreakClass(all[len(all)-1]) {
-		out.Lines = append(out.Lines, Line{RTL: dir == RTL, Plain: true})
-	}
-	return out
+	out.Missing = l.order
+	return out, nil
 }
 
-// Break is a line break opportunity of UAX #14: a line may end before text[At]; Mandatory after a hard line break. (Unicode 17.0)
-type Break struct {
-	At        int
-	Mandatory bool
-}
-
-// LineBreaks gives the line break opportunities of a text by UAX #14 (go-text/typesetting v0.3.5 segmenter, which
-// passes Unicode 17.0's LineBreakTest.txt); the end of the text is always one.
-func LineBreaks(text []rune) []Break {
-	var s shaper
-	return s.lineBreaks(text)
-}
-
-func (s *shaper) lineBreaks(text []rune) []Break {
-	s.seg.Init(text)
-	it := s.seg.LineIterator()
-	var out []Break
-	for it.Next() {
-		l := it.Line()
-		out = append(out, Break{At: l.Offset + len(l.Text), Mandatory: l.IsMandatoryBreak})
-	}
-	return out
-}
-
-// isBreakClass reports the characters of UAX #14 classes BK, CR, LF and NL. (Unicode 17.0)
+// isBreakClass reports the characters of UAX #14 classes BK, CR, LF and NL (Unicode 18.0).
 func isBreakClass(r rune) bool {
 	switch r {
 	case '\n', '\r', '\v', '\f', 0x85, 0x2028, 0x2029:
@@ -237,8 +195,8 @@ func isBreakClass(r rune) bool {
 	return false
 }
 
-// baseLevel is the paragraph embedding level (UAX #9 P2, P3): the first character of class L, R or AL outside
-// isolates decides; none gives the default. (Unicode 17.0)
+// baseLevel is the paragraph embedding level (UAX #9 P2, P3, Unicode 18.0): the first character of class L, R or AL
+// outside isolates decides; none gives the default.
 func baseLevel(p []rune, dir Direction) bidi.Direction {
 	switch dir {
 	case LTR:
@@ -250,7 +208,7 @@ func baseLevel(p []rune, dir Direction) bidi.Direction {
 	depth := 0
 	for _, r := range p {
 		class, _ := bidi.LookupBidiClass(r)
-		switch class { //nolint:exhaustive // rule P2 looks only at L, R, AL and isolates (UAX #9 for Unicode 17.0)
+		switch class { //nolint:exhaustive // rule P2 looks only at L, R, AL and isolates (UAX #9 for Unicode 18.0)
 		case bidi.BD_LRI, bidi.BD_RLI, bidi.BD_FSI:
 			depth++
 		case bidi.BD_PDI:
@@ -270,21 +228,30 @@ func baseLevel(p []rune, dir Direction) bidi.Direction {
 	return bidi.LeftToRight
 }
 
-func (s *shaper) paragraph(p []rune, breaks []int, st Style, dir Direction, width float64, missing map[rune]bool, order *[]rune) []Line {
+func (l *layout) paragraph(p []rune, st Style, dir Direction, width float64) ([]Line, error) {
 	base := baseLevel(p, dir)
 	rtl := base == bidi.RightToLeft
 	if len(p) == 0 {
-		return []Line{{RTL: rtl, Plain: true}}
+		return []Line{{RTL: rtl, Plain: true}}, nil
 	}
 	n := len(p)
-	s.runes = p
-	s.levels = s.levels[:0]
-	runs := s.bidi.Segment(p, base)
-	s.levels = append(s.levels, runs.Levels()...)
-	s.itemize(st, missing, order)
-	items := s.items(0, n, st, true)
-	s.adv = slices.Grow(s.adv[:0], n)[:n]
-	clear(s.adv)
+	l.runes = p
+	var para bidi.Paragraph
+	runs := para.Segment(p, base)
+	l.levels = l.levels[:0]
+	for _, v := range runs.Levels() {
+		l.levels = append(l.levels, int(v))
+	}
+	if err := l.s.put(p); err != nil {
+		return nil, err
+	}
+	if err := l.itemize(st); err != nil {
+		return nil, err
+	}
+	items, err := l.items(0, n, st, true)
+	if err != nil {
+		return nil, err
+	}
 	total := 0.0
 	for _, it := range items {
 		for _, g := range it.glyphs {
@@ -292,31 +259,89 @@ func (s *shaper) paragraph(p []rune, breaks []int, st Style, dir Direction, widt
 		}
 	}
 	if width <= 0 || total <= width {
-		return []Line{s.line(items, 0, n, rtl)}
+		return []Line{l.line(items, 0, n, rtl)}, nil
 	}
+	l.adv = slices.Grow(l.adv[:0], n)[:n]
+	clear(l.adv)
 	for _, it := range items {
-		s.accumulate(it)
+		for _, g := range it.glyphs {
+			l.adv[g.cluster] += g.Advance
+		}
+	}
+	breaks, err := l.breaks()
+	if err != nil {
+		return nil, err
 	}
 	var lines []Line
-	start := 0
-	for start < n {
-		end := s.fill(start, breaks, width)
-		lines = append(lines, s.line(s.items(start, end, st, false), start, end, rtl))
+	for start := 0; start < n; {
+		end, err := l.fill(start, breaks, width)
+		if err != nil {
+			return nil, err
+		}
+		if err := l.s.put(p[start:end]); err != nil {
+			return nil, err
+		}
+		its, err := l.items(start, end, st, false)
+		if err != nil {
+			return nil, err
+		}
+		lines = append(lines, l.line(its, start, end, rtl))
 		start = end
+		if start < n {
+			if err := l.s.put(p); err != nil {
+				return nil, err
+			}
+		}
 	}
-	return lines
+	return lines, nil
 }
 
-func (s *shaper) accumulate(it item) {
-	for _, g := range it.glyphs {
-		s.adv[g.cluster] += g.Advance
+// breaks gives the paragraph's line break opportunities, each the index a line may start at, the paragraph's end
+// last: the rules of UAX #14 (go-text/typesetting v0.3.5 segmenter), and inside each run of characters of class SA
+// (Khmer, Lao, Myanmar, Thai and the other Southeast Asian scripts, which UAX #14 leaves to dictionaries) ICU4X
+// 2.4's dictionary or LSTM model.
+func (l *layout) breaks() ([]int, error) {
+	out := LineBreaks(l.runes)
+	for i := 0; i < len(l.runes); {
+		if !isSA(l.runes[i]) {
+			i++
+			continue
+		}
+		j := i
+		for j < len(l.runes) && isSA(l.runes[j]) {
+			j++
+		}
+		if j-i > 1 {
+			if err := l.s.put(l.runes[i:j]); err != nil {
+				return nil, err
+			}
+			raw, err := l.s.call("ts_breaks", 1, uint64(l.s.text.P), uint64(l.s.n), uint64(l.t.e.model)) //nolint:gosec // a pointer and a count
+			if err != nil {
+				return nil, err
+			}
+			for _, v := range raw {
+				if v := int(max(v, -v)); v < j-i {
+					out = append(out, i+v)
+				}
+			}
+		}
+		i = j
 	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
+// isSA reports the letters and marks of the scripts of UAX #14 class SA (Unicode 18.0, LineBreak.txt): Thai, Lao,
+// Myanmar, Khmer, Tai Le, New Tai Lue, Tai Tham and Tai Viet.
+func isSA(r rune) bool {
+	return unicode.In(r, unicode.Thai, unicode.Lao, unicode.Myanmar, unicode.Khmer, unicode.Tai_Le, unicode.New_Tai_Lue, unicode.Tai_Tham, unicode.Tai_Viet) &&
+		(unicode.IsLetter(r) || unicode.IsMark(r))
 }
 
 // fill gives the end of the line starting at start: the last break opportunity whose text, trailing white space
-// left out, fits in width; the first opportunity when none fits, cut at grapheme cluster boundaries (UAX #29) when
-// even that does not fit. (Unicode 17.0; trailing white space hangs, UAX #14 section 2)
-func (s *shaper) fill(start int, breaks []int, width float64) int {
+// left out, fits in width; the first opportunity when none fits, cut at grapheme cluster boundaries (UAX #29,
+// Unicode 18.0) when even that does not fit. Trailing white space hangs (UAX #14 section 2).
+func (l *layout) fill(start int, breaks []int, width float64) (int, error) {
 	w := 0.0
 	end := start
 	for _, b := range breaks {
@@ -325,112 +350,136 @@ func (s *shaper) fill(start int, breaks []int, width float64) int {
 		}
 		seg := 0.0
 		for i := end; i < b; i++ {
-			seg += s.adv[i]
+			seg += l.adv[i]
 		}
-		if w+s.visible(end, b, seg) > width {
+		if w+l.visible(end, b, seg) > width {
 			if end > start {
-				return end
+				return end, nil
 			}
-			return s.cut(start, b, width)
+			return l.cut(start, b, width)
 		}
 		w += seg
 		end = b
 	}
-	return end
+	return end, nil
 }
 
-func (s *shaper) visible(from, to int, all float64) float64 {
-	for to > from && unicode.IsSpace(s.runes[to-1]) {
+// visible is the width of p[from:to], whose advances add up to all, without its trailing white space.
+func (l *layout) visible(from, to int, all float64) float64 {
+	for to > from && unicode.IsSpace(l.runes[to-1]) {
 		to--
-		all -= s.adv[to]
+		all -= l.adv[to]
 	}
 	return all
 }
 
-func (s *shaper) cut(start, end int, width float64) int {
-	s.graph.Init(s.runes[start:end])
-	it := s.graph.GraphemeIterator()
+func (l *layout) cut(start, end int, width float64) (int, error) {
 	w, last := 0.0, start
-	for it.Next() {
-		g := it.Grapheme()
+	for _, g := range graphemes(l.runes[start:end]) {
 		gw := 0.0
-		for i := start + g.Offset; i < start+g.Offset+len(g.Text); i++ {
-			gw += s.adv[i]
+		for i := start + g[0]; i < start+g[1]; i++ {
+			gw += l.adv[i]
 		}
 		if w+gw > width && last > start {
-			return last
+			return last, nil
 		}
 		w += gw
-		last = start + g.Offset + len(g.Text)
+		last = start + g[1]
 	}
-	return last
+	return last, nil
 }
 
-// itemize gives every character of the paragraph its script (UAX #24; Common and Inherited characters take the
-// script around them) and font. (Unicode 17.0)
-func (s *shaper) itemize(st Style, missing map[rune]bool, order *[]rune) {
-	p := s.runes
-	n := len(p)
-	s.script = slices.Grow(s.script[:0], n)[:n]
-	s.fontOf = slices.Grow(s.fontOf[:0], n)[:n]
-	last := language.Script(0)
-	for i, r := range p {
-		sc := language.LookupScript(r)
-		if sc == language.Common || sc == language.Inherited || sc == language.Unknown {
-			sc = last
-		} else {
-			last = sc
-		}
-		s.script[i] = sc
+// graphemes gives the extended grapheme clusters of a text as [start, end) (UAX #29, go-text/typesetting v0.3.5
+// segmenter).
+func graphemes(text []rune) [][2]int {
+	var seg segmenter.Segmenter
+	seg.Init(text)
+	it := seg.GraphemeIterator()
+	var out [][2]int
+	for it.Next() {
+		g := it.Grapheme()
+		out = append(out, [2]int{g.Offset, g.Offset + len(g.Text)})
 	}
-	next := language.Common
-	for i := n - 1; i >= 0; i-- {
-		if s.script[i] == 0 {
-			s.script[i] = next
-		} else {
-			next = s.script[i]
-		}
+	return out
+}
+
+// Graphemes splits text into its extended grapheme clusters (UAX #29), the units a cut or a comb cell takes whole.
+func Graphemes(text string) []string {
+	rs := []rune(text)
+	var out []string
+	for _, g := range graphemes(rs) {
+		out = append(out, string(rs[g[0]:g[1]]))
 	}
+	return out
+}
+
+// LineBreaks gives the line break opportunities of a text by the rules of UAX #14 alone (go-text/typesetting v0.3.5
+// segmenter; class SA taken as AL): the indices of the characters a line may start at, after the first, and the
+// end.
+func LineBreaks(text []rune) []int {
+	var seg segmenter.Segmenter
+	seg.Init(text)
+	it := seg.LineIterator()
+	var out []int
+	for it.Next() {
+		x := it.Line()
+		out = append(out, x.Offset+len(x.Text))
+	}
+	return out
+}
+
+// itemize gives every character of the paragraph its script (UAX #24 by ICU4X 2.4, Unicode 18.0; Common and
+// Inherited characters take the script around them) and font.
+func (l *layout) itemize(st Style) error {
+	raw, err := l.s.call("ts_scripts", 1, uint64(l.s.text.P), uint64(l.s.n)) //nolint:gosec // a pointer and a count
+	if err != nil {
+		return err
+	}
+	n := len(l.runes)
+	l.script = slices.Grow(l.script[:0], n)[:n]
+	for i, v := range raw {
+		l.script[i] = uint32(v) //nolint:gosec // an ISO 15924 tag
+	}
+	l.fontOf = slices.Grow(l.fontOf[:0], n)[:n]
 	var prev *Font
-	for i, r := range p {
-		f := s.pick(r, st.Font, prev)
+	for i, r := range l.runes {
+		f := l.pick(r, st.Font, prev)
 		if f == nil {
 			f = st.Font
 			if prev != nil {
 				f = prev
 			}
-			if !ignorable(r) && !missing[r] {
-				missing[r] = true
-				*order = append(*order, r)
+			if !ignorable(r) && !l.missing[r] {
+				l.missing[r] = true
+				l.order = append(l.order, r)
 			}
 		}
-		s.fontOf[i] = f
+		l.fontOf[i] = f
 		prev = f
 	}
+	return nil
 }
 
 // ignorable reports characters a font need not have: controls, format characters (bidi marks, joiners) and
-// variation selectors, which shaping hides (Unicode 17.0 section 5.21, Default_Ignorable_Code_Point).
+// variation selectors, which shaping hides (Unicode 18.0 section 5.21, Default_Ignorable_Code_Point), and space.
 func ignorable(r rune) bool {
 	return unicode.Is(unicode.Cc, r) || unicode.Is(unicode.Cf, r) || unicode.Is(unicode.Variation_Selector, r) || r == ' '
 }
 
-// pick chooses the font of a character: the previous character's font for white space, marks and other
-// characters without a script of their own when it has them (so a run does not change fonts at every space), else
-// the requested font, else the collection's first font with the same style, else its first font with it. (CSS Fonts Level 4 section 5.2 orders style matching likewise)
-func (s *shaper) pick(r rune, want, prev *Font) *Font {
-	if prev != nil && (unicode.IsSpace(r) || unicode.In(r, unicode.Mn, unicode.Me, unicode.Mc) || ignorable(r) ||
-		language.LookupScript(r) == language.Common) && (prev.Has(r) || ignorable(r)) {
+// pick chooses the font of a character: the previous character's font for white space, marks and punctuation when
+// it has them (so a run does not change fonts at every space), else the requested font, else the collection's
+// first font with the same style, else its first font with it (CSS Fonts Level 4 section 5.2 orders style matching
+// likewise).
+func (l *layout) pick(r rune, want, prev *Font) *Font {
+	if prev != nil && (unicode.IsSpace(r) || unicode.In(r, unicode.Mn, unicode.Me, unicode.Mc, unicode.P, unicode.Nd) || ignorable(r)) &&
+		(prev.Has(r) || ignorable(r)) {
 		return prev
 	}
-	if want.Has(r) {
-		return want
-	}
-	if ignorable(r) {
+	if want.Has(r) || ignorable(r) {
 		return want
 	}
 	var any *Font
-	for _, f := range s.t.col.fonts {
+	for _, f := range l.t.col.fonts {
 		if !f.Has(r) {
 			continue
 		}
@@ -444,136 +493,51 @@ func (s *shaper) pick(r rune, want, prev *Font) *Font {
 	return any
 }
 
-// items shapes p[start:end] in runs of one level, script and font. whole is true when the range is the paragraph:
-// the shaper then sees the text around each run as context (HarfBuzz hb_buffer_add_utf32); a line is shaped alone,
-// so a word cut across lines takes its forms at the cut. (go-text/typesetting v0.3.5 harfbuzz Buffer.AddRunes)
-func (s *shaper) items(start, end int, st Style, whole bool) []item {
+// items shapes p[start:end] in runs of one level, script and font. whole is true when the range is the paragraph
+// written in the engine: each run is shaped with the text around it as context (HarfBuzz's pre- and post-context,
+// harfrust 0.16.2 Buffer::set_pre_context); a line is written alone, so a word cut across lines takes its forms at
+// the cut.
+func (l *layout) items(start, end int, st Style, whole bool) ([]item, error) {
 	var out []item
-	text := s.runes
-	if !whole {
-		text = s.runes[start:end]
-	}
 	off := 0
 	if !whole {
 		off = start
 	}
 	for i := start; i < end; {
 		j := i + 1
-		for j < end && s.levels[j] == s.levels[i] && s.script[j] == s.script[i] && s.fontOf[j] == s.fontOf[i] {
+		for j < end && l.levels[j] == l.levels[i] && l.script[j] == l.script[i] && l.fontOf[j] == l.fontOf[i] {
 			j++
 		}
-		it := item{start: i, end: j, level: s.levels[i]}
-		it.glyphs = s.shape(text, i-off, j-off, off, s.levels[i], s.script[i], s.fontOf[i], st)
-		out = append(out, it)
-		i = j
-	}
-	return out
-}
-
-// shape runs HarfBuzz's shaping over text[from:to] at the font's units per em, then scales the positions to
-// points; clusters are indices into the paragraph (off is where text starts in it). (go-text/typesetting v0.3.5)
-func (s *shaper) shape(text []rune, from, to, off int, level bidi.Level, sc language.Script, f *Font, st Style) []shaped {
-	dir := LTR
-	if level%2 == 1 {
-		dir = RTL
-	}
-	s.run(f, text, from, to, dir, sc, language.NewLanguage(st.Language), nil, 0, true)
-	b := s.buf
-	scale := st.Size / float64(f.upem)
-	out := make([]shaped, len(b.Info))
-	for i, info := range b.Info {
-		pos := b.Pos[i]
-		out[i] = shaped{Glyph: Glyph{
-			Font: f, ID: GID(info.Glyph), //nolint:gosec // glyph indices of a font fit 16 bits
-			Advance: float64(float64(pos.XAdvance) * scale),
-			X:       float64(float64(pos.XOffset) * scale),
-			Y:       float64(float64(pos.YOffset) * scale),
-		}, cluster: info.Cluster + off}
-	}
-	return out
-}
-
-// run shapes text[from:to] with the rest of text as context (HarfBuzz hb_buffer_add_utf32) into s.buf, by
-// go-text/typesetting v0.3.5's port of HarfBuzz. scale 0 is the font's units per em, so positions are font units.
-func (s *shaper) run(f *Font, text []rune, from, to int, dir Direction, sc language.Script, lang language.Language, features []harfbuzz.Feature, scale int32, removeIgnorables bool) {
-	b := s.buf
-	b.Clear()
-	switch dir {
-	case LTR:
-		b.Props.Direction = harfbuzz.LeftToRight
-	case RTL:
-		b.Props.Direction = harfbuzz.RightToLeft
-	case Auto:
-	}
-	b.Props.Script = sc
-	b.Props.Language = lang
-	if removeIgnorables {
-		b.Flags = harfbuzz.RemoveDefaultIgnorables
-	}
-	b.AddRunes(text, from, to-from)
-	b.GuessSegmentProperties()
-	h := s.hb(f)
-	h.XScale, h.YScale = int32(f.upem), int32(f.upem) //nolint:gosec // units per em fit 16 bits
-	if scale > 0 {
-		h.XScale, h.YScale = scale, scale
-	}
-	b.Shape(h, features)
-}
-
-// ShapeOptions are the settings of one run for Shape: its direction (Auto guesses it from the script), script
-// (ISO 15924, "" guesses it from the text), language (BCP 47), OpenType features in HarfBuzz's syntax ("liga",
-// "-kern", "test=2") and scale (0: the font's units per em); RemoveIgnorables drops default ignorable characters
-// instead of showing them as invisible glyphs.
-type ShapeOptions struct {
-	Direction        Direction
-	Script           string
-	Language         string
-	Features         []string
-	Scale            int
-	RemoveIgnorables bool
-}
-
-type ShapedGlyph struct {
-	ID                 GID
-	Cluster            int
-	XAdvance, YAdvance int
-	XOffset, YOffset   int
-}
-
-func (t *Typesetter) Shape(f *Font, text []rune, o ShapeOptions) ([]ShapedGlyph, error) {
-	var features []harfbuzz.Feature
-	for _, s := range o.Features {
-		ft, err := harfbuzz.ParseFeature(s)
+		dir := LTR
+		if l.levels[i]%2 == 1 {
+			dir = RTL
+		}
+		raw, err := l.s.shape(l.fontOf[i], i-off, j-off, dir, l.script[i], st.Language, "", 0, true)
 		if err != nil {
 			return nil, err
 		}
-		features = append(features, ft)
-	}
-	var sc language.Script
-	if o.Script != "" {
-		var err error
-		if sc, err = language.ParseScript(o.Script); err != nil {
-			return nil, err
+		f := l.fontOf[i]
+		scale := st.Size / float64(f.upem)
+		gs := make([]shaped, len(raw)/5)
+		for k := range gs {
+			g := raw[5*k : 5*k+5]
+			gs[k] = shaped{Glyph: Glyph{
+				Font: f, ID: GID(g[0]), //nolint:gosec // glyph indices of a font fit 16 bits
+				Advance: float64(float64(g[2]) * scale), X: float64(float64(g[3]) * scale), Y: float64(float64(g[4]) * scale),
+			}, cluster: int(g[1]) + off}
 		}
-	}
-	s := t.pool.Get().(*shaper) //nolint:forcetypeassert // the pool holds only shapers
-	defer t.pool.Put(s)
-	s.run(f, text, 0, len(text), o.Direction, sc, language.NewLanguage(o.Language), features, int32(o.Scale), o.RemoveIgnorables) //nolint:gosec // a scale fits 32 bits
-	out := make([]ShapedGlyph, len(s.buf.Info))
-	for i, info := range s.buf.Info {
-		p := s.buf.Pos[i]
-		out[i] = ShapedGlyph{ID: GID(info.Glyph), Cluster: info.Cluster, XAdvance: int(p.XAdvance), YAdvance: int(p.YAdvance), XOffset: int(p.XOffset), YOffset: int(p.YOffset)} //nolint:gosec // as above
+		out = append(out, item{start: i, end: j, level: l.levels[i], glyphs: gs})
+		i = j
 	}
 	return out, nil
 }
 
-// line assembles a line from the items of p[start:end] in logical order: cluster texts, offsets, trailing white
-// space dropped (it hangs, and UAX #9 L1 puts it at the paragraph level, so it never shows), then the items
-// reordered for display (UAX #9 L2: from the highest level to the lowest odd one, every run at that level or higher
-// reversed). (Unicode 17.0)
-func (s *shaper) line(items []item, start, end int, rtl bool) Line {
+// line assembles a line from the items of p[start:end] in logical order: cluster texts, trailing white space dropped
+// (it hangs, and UAX #9 rule L1 puts it at the paragraph level, so it never shows), then the items reordered for
+// display (UAX #9 rule L2, Unicode 18.0).
+func (l *layout) line(items []item, start, end int, rtl bool) Line {
 	trim := end
-	for trim > start && unicode.IsSpace(s.runes[trim-1]) {
+	for trim > start && unicode.IsSpace(l.runes[trim-1]) {
 		trim--
 	}
 	var vis []item
@@ -595,7 +559,7 @@ func (s *shaper) line(items []item, start, end int, rtl bool) Line {
 			if !done[c] {
 				done[c] = true
 				k, _ := slices.BinarySearch(bounds, c)
-				g.Text = string(s.runes[c:min(bounds[k+1], trim)])
+				g.Text = string(l.runes[c:min(bounds[k+1], trim)])
 			}
 			gs = append(gs, g)
 		}
@@ -603,42 +567,30 @@ func (s *shaper) line(items []item, start, end int, rtl bool) Line {
 			vis = append(vis, item{start: it.start, end: it.end, level: it.level, glyphs: gs})
 		}
 	}
-	reorder(vis)
-	l := Line{RTL: rtl, Text: string(s.runes[start:trim]), Plain: true}
-	for _, it := range vis {
+	levels := make([]int, len(vis))
+	for i, it := range vis {
+		levels[i] = it.level
+	}
+	out := Line{RTL: rtl, Text: string(l.runes[start:trim]), Plain: true}
+	for _, k := range VisualOrder(levels) {
+		it := vis[k]
 		if it.level%2 == 1 {
-			l.Plain = false
+			out.Plain = false
 		}
 		for i, g := range it.glyphs {
 			if g.Text == "" || (i+1 < len(it.glyphs) && it.glyphs[i+1].cluster == g.cluster) {
-				l.Plain = false
+				out.Plain = false
 			}
+			out.Width += g.Advance
+			out.Glyphs = append(out.Glyphs, g.Glyph)
 		}
 	}
-	for _, it := range vis {
-		for _, g := range it.glyphs {
-			l.Width += g.Advance
-			l.Glyphs = append(l.Glyphs, g.Glyph)
-		}
-	}
-	return l
-}
-
-func reorder(items []item) {
-	levels := make([]int, len(items))
-	for i, it := range items {
-		levels[i] = int(it.level)
-	}
-	order := VisualOrder(levels)
-	vis := make([]item, len(items))
-	for i, k := range order {
-		vis[i] = items[k]
-	}
-	copy(items, vis)
+	return out
 }
 
 // VisualOrder gives the order runs (or characters) of the given embedding levels are shown in, from the left
-// (UAX #9 L2: from the highest level to the lowest odd one, every sequence at that level or higher reversed). (Unicode 17.0)
+// (UAX #9 rule L2, Unicode 18.0: from the highest level to the lowest odd one, every sequence at that level or
+// higher reversed).
 func VisualOrder(levels []int) []int {
 	order := make([]int, len(levels))
 	for i := range order {
@@ -668,28 +620,91 @@ func VisualOrder(levels []int) []int {
 	return order
 }
 
-// Levels resolves the embedding level of each character of one paragraph (UAX #9 up to L1, the paragraph taken as
-// one line; ./internal/bidi), and gives whether the paragraph is right-to-left (P2, P3 for Auto). (Unicode 17.0)
+// Levels resolves the embedding level of each character (UAX #9 up to rule L1, each paragraph taken as one line,
+// Unicode 18.0; ./internal/bidi), the text split into paragraphs after each paragraph separator (class B, rule P1),
+// and gives whether the first paragraph is right-to-left (P2, P3 for Auto).
 func Levels(text []rune, dir Direction) ([]int, bool) {
-	base := baseLevel(text, dir)
-	var p bidi.Paragraph
-	runs := p.Segment(text, base)
 	out := make([]int, 0, len(text))
-	for _, l := range runs.Levels() {
-		out = append(out, int(l))
+	first := true
+	rtl := false
+	for start := 0; start < len(text); {
+		end := start
+		for end < len(text) {
+			c, _ := bidi.LookupBidiClass(text[end])
+			end++
+			if c == bidi.BD_B {
+				break
+			}
+		}
+		base := baseLevel(text[start:end], dir)
+		if first {
+			rtl, first = base == bidi.RightToLeft, false
+		}
+		var p bidi.Paragraph
+		runs := p.Segment(text[start:end], base)
+		for _, l := range runs.Levels() {
+			out = append(out, int(l))
+		}
+		// The segmenter leaves out the separator ending the paragraph; rule L1 gives it the paragraph's level (UAX #9,
+		// Unicode 18.0).
+		for len(out) < end {
+			lvl := 0
+			if base == bidi.RightToLeft {
+				lvl = 1
+			}
+			out = append(out, lvl)
+		}
+		start = end
 	}
-	return out, base == bidi.RightToLeft
+	if len(text) == 0 {
+		rtl = baseLevel(text, dir) == bidi.RightToLeft
+	}
+	return out, rtl
 }
 
-// Graphemes splits text into its extended grapheme clusters (UAX #29), the units a cut or a comb cell takes whole. (Unicode 17.0)
-func Graphemes(text string) []string {
-	var seg segmenter.Segmenter
-	rs := []rune(text)
-	seg.Init(rs)
-	it := seg.GraphemeIterator()
-	var out []string
-	for it.Next() {
-		out = append(out, string(it.Grapheme().Text))
+// ShapeOptions are the settings of one run for Shape: its direction (Auto guesses it from the script), script
+// (ISO 15924, "" guesses it from the text), language (BCP 47), OpenType features in HarfBuzz's syntax ("liga",
+// "-kern", "test=2") and scale (0: the font's units per em); RemoveIgnorables drops default ignorable characters
+// instead of showing them as invisible glyphs.
+type ShapeOptions struct {
+	Direction        Direction
+	Script           string
+	Language         string
+	Features         []string
+	Scale            int
+	RemoveIgnorables bool
+}
+
+// ShapedGlyph is a glyph of a shaped run, in visual order: its index, the index in the text of the first
+// character of its cluster, and its advance and offset at the run's scale.
+type ShapedGlyph struct {
+	ID                 GID
+	Cluster            int
+	XAdvance, YAdvance int
+	XOffset, YOffset   int
+}
+
+// Shape shapes text in one font, as one run: what Layout does for each run of one font, script and direction.
+func (t *Typesetter) Shape(ctx context.Context, f *Font, text []rune, o ShapeOptions) ([]ShapedGlyph, error) {
+	var script uint32
+	if len(o.Script) == 4 {
+		script = binary.BigEndian.Uint32([]byte(o.Script))
 	}
-	return out
+	var out []ShapedGlyph
+	err := t.e.with(ctx, func(s *session) error {
+		if err := s.put(text); err != nil {
+			return err
+		}
+		raw, err := s.shape(f, 0, len(text), o.Direction, script, o.Language, strings.Join(o.Features, ","), o.Scale, o.RemoveIgnorables)
+		if err != nil {
+			return err
+		}
+		out = make([]ShapedGlyph, len(raw)/5)
+		for k := range out {
+			g := raw[5*k : 5*k+5]
+			out[k] = ShapedGlyph{ID: GID(g[0]), Cluster: int(g[1]), XAdvance: int(g[2]), XOffset: int(g[3]), YOffset: int(g[4])} //nolint:gosec // a glyph index
+		}
+		return nil
+	})
+	return out, err
 }

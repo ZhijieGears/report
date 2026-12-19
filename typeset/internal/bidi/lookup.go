@@ -2,8 +2,25 @@
 
 package bidi
 
-// The Bidi_Class lookup of go-text/typesetting v0.3.5 (internal/unicodedata/unicode.go), with the tables of
-// ./classes.go, Unicode 17.0.0.
+import "sort"
+
+//go:generate go run ./gen classes.go
+
+// The Bidi_Class lookup of go-text/typesetting v0.3.5 (internal/unicodedata/unicode.go) over the tables gen
+// writes from the Unicode Character Database 18.0.0.
+
+type classRange struct {
+	first rune
+	value uint16
+}
+
+func bidiLookup(r rune) uint16 {
+	i := sort.Search(len(classRanges), func(i int) bool { return classRanges[i].first > r })
+	if i == 0 {
+		return 0
+	}
+	return classRanges[i-1].value
+}
 
 type BidiClass uint32
 
