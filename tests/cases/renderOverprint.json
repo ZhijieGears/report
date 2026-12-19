@@ -1,0 +1,251 @@
+{
+ "cases": [
+  {
+   "note": "fields fitted to their boxes: shrunk, wrapped, truncated, one character per comb cell; with a calibration offset",
+   "pages": 1,
+   "request": {
+    "calibration": {
+     "offset_x_mm": 2,
+     "offset_y_mm": -1
+    },
+    "form": {
+     "fields": [
+      {
+       "height_mm": 8,
+       "name": "name",
+       "style": {
+        "font_family": "monospace",
+        "size_pt": 12
+       },
+       "width_mm": 40,
+       "x_mm": 20,
+       "y_mm": 20
+      },
+      {
+       "fit": "wrap",
+       "height_mm": 12,
+       "name": "address",
+       "style": {
+        "font_family": "monospace",
+        "size_pt": 12
+       },
+       "width_mm": 50,
+       "x_mm": 20,
+       "y_mm": 32
+      },
+      {
+       "fit": "truncate",
+       "height_mm": 8,
+       "name": "amount",
+       "style": {
+        "font_family": "monospace",
+        "size_pt": 12
+       },
+       "width_mm": 20,
+       "x_mm": 20,
+       "y_mm": 50
+      },
+      {
+       "comb": 6,
+       "height_mm": 8,
+       "name": "code",
+       "style": {
+        "font_family": "monospace",
+        "size_pt": 12
+       },
+       "width_mm": 30,
+       "x_mm": 20,
+       "y_mm": 62
+      },
+      {
+       "height_mm": 8,
+       "name": "date",
+       "style": {
+        "font_family": "monospace",
+        "size_pt": 12
+       },
+       "width_mm": 60,
+       "x_mm": 20,
+       "y_mm": 74
+      }
+     ],
+     "height_mm": 99,
+     "width_mm": 210
+    },
+    "sheets": [
+     {
+      "address": "12 Long Street Springfield Northern Territory",
+      "amount": "1234567.89 EUR",
+      "code": "AB12345",
+      "date": "2026-12-19",
+      "name": "ACME INTERNATIONAL TRADING"
+     }
+    ]
+   },
+   "sheets": [
+    {
+     "fields": [
+      {
+       "clipped": false,
+       "lines": [
+        "ACME INTERNATIONAL TRADING"
+       ],
+       "name": "name",
+       "size_pt": 7
+      },
+      {
+       "clipped": false,
+       "lines": [
+        "12 Long Street",
+        "Springfield Northern",
+        "Territory"
+       ],
+       "name": "address",
+       "size_pt": 10
+      },
+      {
+       "clipped": true,
+       "lines": [
+        "1234567"
+       ],
+       "name": "amount",
+       "size_pt": 12
+      },
+      {
+       "clipped": true,
+       "lines": [
+        "AB1234"
+       ],
+       "name": "code",
+       "size_pt": 12
+      },
+      {
+       "clipped": false,
+       "lines": [
+        "2026-12-19"
+       ],
+       "name": "date",
+       "size_pt": 12
+      }
+     ]
+    }
+   ],
+   "source": "reference",
+   "text": [
+    [
+     "ACME INTERNATIONAL TRADING",
+     "12 Long Street",
+     "Springfield Northern",
+     "Territory",
+     "1234567",
+     "A B 1 2 3 4",
+     "2026-12-19"
+    ]
+   ],
+   "warnings": [
+    {
+     "code": "text_clipped",
+     "detail": "/sheets/0/amount; /sheets/0/code"
+    }
+   ]
+  },
+  {
+   "note": "two sheets with the form's background shown for preview; empty and missing fields left blank",
+   "pages": 2,
+   "request": {
+    "form": {
+     "background": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAL0lEQVR4nAAiAN3/BAAAAAA8ZMj/PAAAADwAAAACAGTI/wAAAAAAAAAAAAAAAAMAag0FEQH2I6EAAAAASUVORK5CYII=",
+     "fields": [
+      {
+       "height_mm": 8,
+       "name": "to",
+       "style": {
+        "font_family": "monospace",
+        "size_pt": 12
+       },
+       "width_mm": 80,
+       "x_mm": 5,
+       "y_mm": 5
+      },
+      {
+       "height_mm": 8,
+       "name": "ref",
+       "style": {
+        "font_family": "monospace",
+        "size_pt": 12
+       },
+       "width_mm": 80,
+       "x_mm": 5,
+       "y_mm": 20
+      }
+     ],
+     "height_mm": 50,
+     "width_mm": 100
+    },
+    "preview": true,
+    "sheets": [
+     {
+      "ref": "INV-1",
+      "to": "Ann Smith"
+     },
+     {
+      "ref": "",
+      "to": "Bob Lee"
+     }
+    ]
+   },
+   "sheets": [
+    {
+     "fields": [
+      {
+       "clipped": false,
+       "lines": [
+        "Ann Smith"
+       ],
+       "name": "to",
+       "size_pt": 12
+      },
+      {
+       "clipped": false,
+       "lines": [
+        "INV-1"
+       ],
+       "name": "ref",
+       "size_pt": 12
+      }
+     ]
+    },
+    {
+     "fields": [
+      {
+       "clipped": false,
+       "lines": [
+        "Bob Lee"
+       ],
+       "name": "to",
+       "size_pt": 12
+      },
+      {
+       "clipped": false,
+       "lines": [],
+       "name": "ref",
+       "size_pt": 12
+      }
+     ]
+    }
+   ],
+   "source": "reference",
+   "text": [
+    [
+     "Ann Smith",
+     "INV-1"
+    ],
+    [
+     "Bob Lee"
+    ]
+   ],
+   "warnings": []
+  }
+ ],
+ "operation": "renderOverprint"
+}

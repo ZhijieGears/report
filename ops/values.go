@@ -156,9 +156,6 @@ func valueOf(fn gen.TotalFn, rows int, f *fieldAcc, decimals int) (string, bool)
 		if f.n == 0 {
 			return "", false
 		}
-		if decimals < 0 {
-			decimals = 2
-		}
 		return f.sum.DivRound(decimal.NewFromInt(int64(f.n)), int32(decimals+20)).RoundBank(int32(decimals)).StringFixedBank(int32(decimals)), true //nolint:gosec // at most 20 decimals
 	case gen.TotalFnMin:
 		return f.min, f.n > 0
@@ -170,10 +167,10 @@ func valueOf(fn gen.TotalFn, rows int, f *fieldAcc, decimals int) (string, bool)
 
 // formatter writes values as the definition's formats say.
 type formatter struct {
-	ctx    context.Context
-	m      *model
-	dates  DateFormatter
-	cache  map[[2]string]string
+	ctx   context.Context
+	m     *model
+	dates DateFormatter
+	cache map[[2]string]string
 }
 
 // typeOf is the type a part's value has: a field's column type, a count's number, min and max their field's.

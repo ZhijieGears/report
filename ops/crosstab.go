@@ -159,11 +159,7 @@ func (s *stream) crossLayout(measure *total, rowCols []int, colCol int, rowKeys 
 		if measure.field >= 0 {
 			f = &c.f
 		}
-		decimals := -1
-		if hasFormat {
-			decimals = format.Decimals.Or(-1)
-		}
-		v, ok := valueOf(measure.fn, c.rows, f, decimals)
+		v, ok := valueOf(measure.fn, c.rows, f, avgDecimals(element{format: format, hasFormat: hasFormat}))
 		if !ok {
 			return "", nil
 		}

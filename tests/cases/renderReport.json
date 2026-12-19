@@ -1,0 +1,2252 @@
+{
+ "cases": [
+  {
+   "note": "a grouped report: group totals in the headers, subtotals, a grand total in euros, page N of M",
+   "pages": 2,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "region",
+       "type": "text"
+      },
+      {
+       "name": "item",
+       "type": "text"
+      },
+      {
+       "name": "qty",
+       "type": "number"
+      },
+      {
+       "name": "amount",
+       "type": "number"
+      },
+      {
+       "name": "date",
+       "type": "date"
+      }
+     ],
+     "rows": [
+      [
+       "North",
+       "Item N1",
+       "1",
+       "12.50",
+       "2026-01-01"
+      ],
+      [
+       "North",
+       "Item N2",
+       "2",
+       "25.00",
+       "2026-01-02"
+      ],
+      [
+       "North",
+       "Item N3",
+       "3",
+       "37.50",
+       "2026-01-03"
+      ],
+      [
+       "North",
+       "Item N4",
+       "4",
+       "50.00",
+       "2026-01-04"
+      ],
+      [
+       "North",
+       "Item N5",
+       "5",
+       "62.50",
+       "2026-01-05"
+      ],
+      [
+       "North",
+       "Item N6",
+       "6",
+       "75.00",
+       "2026-01-06"
+      ],
+      [
+       "North",
+       "Item N7",
+       "7",
+       "87.50",
+       "2026-01-07"
+      ],
+      [
+       "South",
+       "Item S1",
+       "1",
+       "12.50",
+       "2026-01-01"
+      ],
+      [
+       "South",
+       "Item S2",
+       "2",
+       "25.00",
+       "2026-01-02"
+      ],
+      [
+       "South",
+       "Item S3",
+       "3",
+       "37.50",
+       "2026-01-03"
+      ],
+      [
+       "South",
+       "Item S4",
+       "4",
+       "50.00",
+       "2026-01-04"
+      ],
+      [
+       "South",
+       "Item S5",
+       "5",
+       "62.50",
+       "2026-01-05"
+      ],
+      [
+       "West",
+       "Item W1",
+       "1",
+       "12.50",
+       "2026-01-01"
+      ],
+      [
+       "West",
+       "Item W2",
+       "2",
+       "25.00",
+       "2026-01-02"
+      ],
+      [
+       "West",
+       "Item W3",
+       "3",
+       "37.50",
+       "2026-01-03"
+      ],
+      [
+       "West",
+       "Item W4",
+       "4",
+       "50.00",
+       "2026-01-04"
+      ],
+      [
+       "West",
+       "Item W5",
+       "5",
+       "62.50",
+       "2026-01-05"
+      ],
+      [
+       "West",
+       "Item W6",
+       "6",
+       "75.00",
+       "2026-01-06"
+      ],
+      [
+       "West",
+       "Item W7",
+       "7",
+       "87.50",
+       "2026-01-07"
+      ],
+      [
+       "West",
+       "Item W8",
+       "8",
+       "100.00",
+       "2026-01-08"
+      ],
+      [
+       "West",
+       "Item W9",
+       "9",
+       "112.50",
+       "2026-01-09"
+      ]
+     ]
+    },
+    "definition": {
+     "column_header": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "Item"
+         }
+        ],
+        "width_mm": 40,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "Qty"
+         }
+        ],
+        "width_mm": 20,
+        "x_mm": 40,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "Amount"
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 60,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "Date"
+         }
+        ],
+        "width_mm": 27,
+        "x_mm": 91,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 7
+     },
+     "detail": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "item"
+         }
+        ],
+        "width_mm": 40,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "qty"
+         }
+        ],
+        "width_mm": 20,
+        "x_mm": 40,
+        "y_mm": 0
+       },
+       {
+        "format": {
+         "decimals": 2,
+         "style": "number"
+        },
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "amount"
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 60,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "date"
+         }
+        ],
+        "width_mm": 27,
+        "x_mm": 91,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 6
+     },
+     "groups": [
+      {
+       "field": "region",
+       "footer": {
+        "elements": [
+         {
+          "height_mm": 6,
+          "style": {
+           "padding_mm": 1
+          },
+          "value": [
+           {
+            "text": "Subtotal"
+           }
+          ],
+          "width_mm": 60,
+          "x_mm": 0,
+          "y_mm": 0
+         },
+         {
+          "height_mm": 6,
+          "style": {
+           "align": "end",
+           "padding_mm": 1
+          },
+          "value": [
+           {
+            "total": {
+             "field": "amount",
+             "fn": "sum",
+             "group": "region",
+             "scope": "group"
+            }
+           }
+          ],
+          "width_mm": 30,
+          "x_mm": 60,
+          "y_mm": 0
+         }
+        ],
+        "height_mm": 7
+       },
+       "header": {
+        "elements": [
+         {
+          "height_mm": 6,
+          "value": [
+           {
+            "text": "Region "
+           },
+           {
+            "field": "region"
+           },
+           {
+            "text": " total "
+           },
+           {
+            "total": {
+             "field": "amount",
+             "fn": "sum",
+             "group": "region",
+             "scope": "group"
+            }
+           }
+          ],
+          "width_mm": 118,
+          "x_mm": 0,
+          "y_mm": 0
+         }
+        ],
+        "height_mm": 7
+       }
+      }
+     ],
+     "page": {
+      "size": "A5"
+     },
+     "page_footer": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "align": "center"
+        },
+        "value": [
+         {
+          "text": "Page "
+         },
+         {
+          "page": "number"
+         },
+         {
+          "text": " of "
+         },
+         {
+          "page": "count"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 2
+       }
+      ],
+      "height_mm": 8
+     },
+     "page_header": {
+      "elements": [
+       {
+        "height_mm": 8,
+        "value": [
+         {
+          "text": "Sales by region"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 10
+     },
+     "summary": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "Grand total"
+         }
+        ],
+        "width_mm": 60,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "format": {
+         "currency": "EUR",
+         "style": "currency"
+        },
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "total": {
+           "field": "amount",
+           "fn": "sum"
+          }
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 60,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 8
+     }
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "Sales by region",
+     "Item Qty Amount Date",
+     "Region North total 350.00",
+     "Item N1 1 12.50 Jan 1, 2026",
+     "Item N2 2 25.00 Jan 2, 2026",
+     "Item N3 3 37.50 Jan 3, 2026",
+     "Item N4 4 50.00 Jan 4, 2026",
+     "Item N5 5 62.50 Jan 5, 2026",
+     "Item N6 6 75.00 Jan 6, 2026",
+     "Item N7 7 87.50 Jan 7, 2026",
+     "Subtotal 350.00",
+     "Region South total 187.50",
+     "Item S1 1 12.50 Jan 1, 2026",
+     "Item S2 2 25.00 Jan 2, 2026",
+     "Item S3 3 37.50 Jan 3, 2026",
+     "Item S4 4 50.00 Jan 4, 2026",
+     "Item S5 5 62.50 Jan 5, 2026",
+     "Subtotal 187.50",
+     "Region West total 562.50",
+     "Item W1 1 12.50 Jan 1, 2026",
+     "Item W2 2 25.00 Jan 2, 2026",
+     "Item W3 3 37.50 Jan 3, 2026",
+     "Item W4 4 50.00 Jan 4, 2026",
+     "Item W5 5 62.50 Jan 5, 2026",
+     "Item W6 6 75.00 Jan 6, 2026",
+     "Item W7 7 87.50 Jan 7, 2026",
+     "Item W8 8 100.00 Jan 8, 2026",
+     "Page 1 of 2"
+    ],
+    [
+     "Sales by region",
+     "Item Qty Amount Date",
+     "Item W9 9 112.50 Jan 9, 2026",
+     "Subtotal 562.50",
+     "Grand total €1,100.00",
+     "Page 2 of 2"
+    ]
+   ],
+   "warnings": []
+  },
+  {
+   "note": "a group header repeated on the pages its group runs over; a group kept together moved to a new page",
+   "pages": 3,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "dept",
+       "type": "text"
+      },
+      {
+       "name": "name",
+       "type": "text"
+      }
+     ],
+     "rows": [
+      [
+       "A",
+       "Person A01"
+      ],
+      [
+       "A",
+       "Person A02"
+      ],
+      [
+       "A",
+       "Person A03"
+      ],
+      [
+       "A",
+       "Person A04"
+      ],
+      [
+       "A",
+       "Person A05"
+      ],
+      [
+       "A",
+       "Person A06"
+      ],
+      [
+       "A",
+       "Person A07"
+      ],
+      [
+       "A",
+       "Person A08"
+      ],
+      [
+       "A",
+       "Person A09"
+      ],
+      [
+       "A",
+       "Person A10"
+      ],
+      [
+       "A",
+       "Person A11"
+      ],
+      [
+       "A",
+       "Person A12"
+      ],
+      [
+       "A",
+       "Person A13"
+      ],
+      [
+       "A",
+       "Person A14"
+      ],
+      [
+       "A",
+       "Person A15"
+      ],
+      [
+       "A",
+       "Person A16"
+      ],
+      [
+       "A",
+       "Person A17"
+      ],
+      [
+       "A",
+       "Person A18"
+      ],
+      [
+       "A",
+       "Person A19"
+      ],
+      [
+       "A",
+       "Person A20"
+      ],
+      [
+       "A",
+       "Person A21"
+      ],
+      [
+       "A",
+       "Person A22"
+      ],
+      [
+       "A",
+       "Person A23"
+      ],
+      [
+       "A",
+       "Person A24"
+      ],
+      [
+       "A",
+       "Person A25"
+      ],
+      [
+       "A",
+       "Person A26"
+      ],
+      [
+       "A",
+       "Person A27"
+      ],
+      [
+       "A",
+       "Person A28"
+      ],
+      [
+       "A",
+       "Person A29"
+      ],
+      [
+       "A",
+       "Person A30"
+      ],
+      [
+       "A",
+       "Person A31"
+      ],
+      [
+       "A",
+       "Person A32"
+      ],
+      [
+       "A",
+       "Person A33"
+      ],
+      [
+       "A",
+       "Person A34"
+      ],
+      [
+       "A",
+       "Person A35"
+      ],
+      [
+       "A",
+       "Person A36"
+      ],
+      [
+       "A",
+       "Person A37"
+      ],
+      [
+       "A",
+       "Person A38"
+      ],
+      [
+       "A",
+       "Person A39"
+      ],
+      [
+       "A",
+       "Person A40"
+      ],
+      [
+       "B",
+       "Person B01"
+      ],
+      [
+       "B",
+       "Person B02"
+      ],
+      [
+       "B",
+       "Person B03"
+      ],
+      [
+       "B",
+       "Person B04"
+      ],
+      [
+       "B",
+       "Person B05"
+      ],
+      [
+       "B",
+       "Person B06"
+      ],
+      [
+       "B",
+       "Person B07"
+      ],
+      [
+       "B",
+       "Person B08"
+      ],
+      [
+       "B",
+       "Person B09"
+      ],
+      [
+       "B",
+       "Person B10"
+      ]
+     ]
+    },
+    "definition": {
+     "detail": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "name"
+         }
+        ],
+        "width_mm": 60,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 6
+     },
+     "groups": [
+      {
+       "field": "dept",
+       "footer": {
+        "elements": [
+         {
+          "height_mm": 6,
+          "value": [
+           {
+            "text": "Department "
+           },
+           {
+            "field": "dept"
+           },
+           {
+            "text": ": "
+           },
+           {
+            "total": {
+             "fn": "count",
+             "group": "dept",
+             "scope": "group"
+            }
+           },
+           {
+            "text": " people"
+           }
+          ],
+          "width_mm": 118,
+          "x_mm": 0,
+          "y_mm": 0
+         }
+        ],
+        "height_mm": 7
+       },
+       "header": {
+        "elements": [
+         {
+          "height_mm": 6,
+          "value": [
+           {
+            "text": "Department "
+           },
+           {
+            "field": "dept"
+           }
+          ],
+          "width_mm": 118,
+          "x_mm": 0,
+          "y_mm": 0
+         }
+        ],
+        "height_mm": 7
+       },
+       "keep_together": true,
+       "repeat_header": true
+      }
+     ],
+     "page": {
+      "size": "A5"
+     },
+     "page_footer": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "align": "center"
+        },
+        "value": [
+         {
+          "text": "Page "
+         },
+         {
+          "page": "number"
+         },
+         {
+          "text": " of "
+         },
+         {
+          "page": "count"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 2
+       }
+      ],
+      "height_mm": 8
+     },
+     "page_header": {
+      "elements": [
+       {
+        "height_mm": 8,
+        "value": [
+         {
+          "text": "Staff"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 10
+     }
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "Staff",
+     "Department A",
+     "Person A01",
+     "Person A02",
+     "Person A03",
+     "Person A04",
+     "Person A05",
+     "Person A06",
+     "Person A07",
+     "Person A08",
+     "Person A09",
+     "Person A10",
+     "Person A11",
+     "Person A12",
+     "Person A13",
+     "Person A14",
+     "Person A15",
+     "Person A16",
+     "Person A17",
+     "Person A18",
+     "Person A19",
+     "Person A20",
+     "Person A21",
+     "Person A22",
+     "Person A23",
+     "Person A24",
+     "Person A25",
+     "Page 1 of 3"
+    ],
+    [
+     "Staff",
+     "Department A",
+     "Person A26",
+     "Person A27",
+     "Person A28",
+     "Person A29",
+     "Person A30",
+     "Person A31",
+     "Person A32",
+     "Person A33",
+     "Person A34",
+     "Person A35",
+     "Person A36",
+     "Person A37",
+     "Person A38",
+     "Person A39",
+     "Person A40",
+     "Department A: 40 people",
+     "Page 2 of 3"
+    ],
+    [
+     "Staff",
+     "Department B",
+     "Person B01",
+     "Person B02",
+     "Person B03",
+     "Person B04",
+     "Person B05",
+     "Person B06",
+     "Person B07",
+     "Person B08",
+     "Person B09",
+     "Person B10",
+     "Department B: 10 people",
+     "Page 3 of 3"
+    ]
+   ],
+   "warnings": []
+  },
+  {
+   "note": "orphans and widows: no header with fewer than 3 rows at a page's foot, no fewer than 3 rows of a group alone on a page",
+   "pages": 2,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "g",
+       "type": "text"
+      },
+      {
+       "name": "r",
+       "type": "text"
+      }
+     ],
+     "rows": [
+      [
+       "G1",
+       "Row G1-1"
+      ],
+      [
+       "G1",
+       "Row G1-2"
+      ],
+      [
+       "G1",
+       "Row G1-3"
+      ],
+      [
+       "G1",
+       "Row G1-4"
+      ],
+      [
+       "G1",
+       "Row G1-5"
+      ],
+      [
+       "G1",
+       "Row G1-6"
+      ],
+      [
+       "G1",
+       "Row G1-7"
+      ],
+      [
+       "G1",
+       "Row G1-8"
+      ],
+      [
+       "G1",
+       "Row G1-9"
+      ],
+      [
+       "G1",
+       "Row G1-10"
+      ],
+      [
+       "G1",
+       "Row G1-11"
+      ],
+      [
+       "G1",
+       "Row G1-12"
+      ],
+      [
+       "G1",
+       "Row G1-13"
+      ],
+      [
+       "G1",
+       "Row G1-14"
+      ],
+      [
+       "G1",
+       "Row G1-15"
+      ],
+      [
+       "G1",
+       "Row G1-16"
+      ],
+      [
+       "G1",
+       "Row G1-17"
+      ],
+      [
+       "G1",
+       "Row G1-18"
+      ],
+      [
+       "G1",
+       "Row G1-19"
+      ],
+      [
+       "G1",
+       "Row G1-20"
+      ],
+      [
+       "G2",
+       "Row G2-1"
+      ],
+      [
+       "G2",
+       "Row G2-2"
+      ],
+      [
+       "G2",
+       "Row G2-3"
+      ],
+      [
+       "G2",
+       "Row G2-4"
+      ],
+      [
+       "G2",
+       "Row G2-5"
+      ],
+      [
+       "G2",
+       "Row G2-6"
+      ],
+      [
+       "G2",
+       "Row G2-7"
+      ],
+      [
+       "G2",
+       "Row G2-8"
+      ],
+      [
+       "G3",
+       "Row G3-1"
+      ],
+      [
+       "G3",
+       "Row G3-2"
+      ],
+      [
+       "G3",
+       "Row G3-3"
+      ],
+      [
+       "G3",
+       "Row G3-4"
+      ],
+      [
+       "G3",
+       "Row G3-5"
+      ],
+      [
+       "G3",
+       "Row G3-6"
+      ]
+     ]
+    },
+    "definition": {
+     "detail": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "r"
+         }
+        ],
+        "width_mm": 60,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 7
+     },
+     "groups": [
+      {
+       "field": "g",
+       "header": {
+        "elements": [
+         {
+          "height_mm": 7,
+          "value": [
+           {
+            "text": "Group "
+           },
+           {
+            "field": "g"
+           }
+          ],
+          "width_mm": 118,
+          "x_mm": 0,
+          "y_mm": 2
+         }
+        ],
+        "height_mm": 10
+       }
+      }
+     ],
+     "orphans": 3,
+     "page": {
+      "size": "A5"
+     },
+     "page_footer": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "align": "center"
+        },
+        "value": [
+         {
+          "text": "Page "
+         },
+         {
+          "page": "number"
+         },
+         {
+          "text": " of "
+         },
+         {
+          "page": "count"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 2
+       }
+      ],
+      "height_mm": 8
+     },
+     "widows": 3
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "Group G1",
+     "Row G1-1",
+     "Row G1-2",
+     "Row G1-3",
+     "Row G1-4",
+     "Row G1-5",
+     "Row G1-6",
+     "Row G1-7",
+     "Row G1-8",
+     "Row G1-9",
+     "Row G1-10",
+     "Row G1-11",
+     "Row G1-12",
+     "Row G1-13",
+     "Row G1-14",
+     "Row G1-15",
+     "Row G1-16",
+     "Row G1-17",
+     "Row G1-18",
+     "Row G1-19",
+     "Row G1-20",
+     "Page 1 of 2"
+    ],
+    [
+     "Group G2",
+     "Row G2-1",
+     "Row G2-2",
+     "Row G2-3",
+     "Row G2-4",
+     "Row G2-5",
+     "Row G2-6",
+     "Row G2-7",
+     "Row G2-8",
+     "Group G3",
+     "Row G3-1",
+     "Row G3-2",
+     "Row G3-3",
+     "Row G3-4",
+     "Row G3-5",
+     "Row G3-6",
+     "Page 2 of 2"
+    ]
+   ],
+   "warnings": []
+  },
+  {
+   "note": "a crosstab whose columns come from the data, sorted, wrapping across pages with the row headers repeated",
+   "pages": 4,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "region",
+       "type": "text"
+      },
+      {
+       "name": "month",
+       "type": "text"
+      },
+      {
+       "name": "amount",
+       "type": "number"
+      }
+     ],
+     "rows": [
+      [
+       "East",
+       "2026-05",
+       "150"
+      ],
+      [
+       "North",
+       "2026-05",
+       "250"
+      ],
+      [
+       "South",
+       "2026-05",
+       "350"
+      ],
+      [
+       "West",
+       "2026-05",
+       "450"
+      ],
+      [
+       "East",
+       "2025-12",
+       "100"
+      ],
+      [
+       "North",
+       "2025-12",
+       "200"
+      ],
+      [
+       "South",
+       "2025-12",
+       "300"
+      ],
+      [
+       "West",
+       "2025-12",
+       "400"
+      ],
+      [
+       "East",
+       "2026-12",
+       "220"
+      ],
+      [
+       "North",
+       "2026-12",
+       "320"
+      ],
+      [
+       "South",
+       "2026-12",
+       "420"
+      ],
+      [
+       "West",
+       "2026-12",
+       "520"
+      ],
+      [
+       "East",
+       "2026-03",
+       "130"
+      ],
+      [
+       "North",
+       "2026-03",
+       "230"
+      ],
+      [
+       "South",
+       "2026-03",
+       "330"
+      ],
+      [
+       "West",
+       "2026-03",
+       "430"
+      ],
+      [
+       "East",
+       "2026-07",
+       "170"
+      ],
+      [
+       "North",
+       "2026-07",
+       "270"
+      ],
+      [
+       "South",
+       "2026-07",
+       "370"
+      ],
+      [
+       "West",
+       "2026-07",
+       "470"
+      ],
+      [
+       "East",
+       "2026-01",
+       "110"
+      ],
+      [
+       "North",
+       "2026-01",
+       "210"
+      ],
+      [
+       "South",
+       "2026-01",
+       "310"
+      ],
+      [
+       "West",
+       "2026-01",
+       "410"
+      ],
+      [
+       "East",
+       "2026-09",
+       "190"
+      ],
+      [
+       "North",
+       "2026-09",
+       "290"
+      ],
+      [
+       "South",
+       "2026-09",
+       "390"
+      ],
+      [
+       "West",
+       "2026-09",
+       "490"
+      ],
+      [
+       "East",
+       "2026-11",
+       "210"
+      ],
+      [
+       "North",
+       "2026-11",
+       "310"
+      ],
+      [
+       "South",
+       "2026-11",
+       "410"
+      ],
+      [
+       "West",
+       "2026-11",
+       "510"
+      ],
+      [
+       "East",
+       "2026-02",
+       "120"
+      ],
+      [
+       "North",
+       "2026-02",
+       "220"
+      ],
+      [
+       "South",
+       "2026-02",
+       "320"
+      ],
+      [
+       "West",
+       "2026-02",
+       "420"
+      ],
+      [
+       "East",
+       "2026-04",
+       "140"
+      ],
+      [
+       "North",
+       "2026-04",
+       "240"
+      ],
+      [
+       "South",
+       "2026-04",
+       "340"
+      ],
+      [
+       "West",
+       "2026-04",
+       "440"
+      ],
+      [
+       "East",
+       "2026-06",
+       "160"
+      ],
+      [
+       "North",
+       "2026-06",
+       "260"
+      ],
+      [
+       "South",
+       "2026-06",
+       "360"
+      ],
+      [
+       "West",
+       "2026-06",
+       "460"
+      ],
+      [
+       "East",
+       "2026-08",
+       "180"
+      ],
+      [
+       "North",
+       "2026-08",
+       "280"
+      ],
+      [
+       "South",
+       "2026-08",
+       "380"
+      ],
+      [
+       "West",
+       "2026-08",
+       "480"
+      ],
+      [
+       "East",
+       "2026-10",
+       "200"
+      ],
+      [
+       "North",
+       "2026-10",
+       "300"
+      ],
+      [
+       "South",
+       "2026-10",
+       "400"
+      ],
+      [
+       "West",
+       "2026-10",
+       "500"
+      ]
+     ]
+    },
+    "definition": {
+     "crosstab": {
+      "cell_width_mm": 22,
+      "column": "month",
+      "column_order": "ascending",
+      "format": {
+       "decimals": 2,
+       "style": "number"
+      },
+      "measure": {
+       "field": "amount",
+       "fn": "sum"
+      },
+      "row_header_width_mm": 30,
+      "rows": [
+       "region"
+      ]
+     },
+     "page": {
+      "size": "A5"
+     }
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "region 2025-12 2026-01 2026-02 2026-03",
+     "East 100.00 110.00 120.00 130.00",
+     "North 200.00 210.00 220.00 230.00",
+     "South 300.00 310.00 320.00 330.00",
+     "West 400.00 410.00 420.00 430.00",
+     "Total 1,000.00 1,040.00 1,080.00 1,120.00"
+    ],
+    [
+     "region 2026-04 2026-05 2026-06 2026-07",
+     "East 140.00 150.00 160.00 170.00",
+     "North 240.00 250.00 260.00 270.00",
+     "South 340.00 350.00 360.00 370.00",
+     "West 440.00 450.00 460.00 470.00",
+     "Total 1,160.00 1,200.00 1,240.00 1,280.00"
+    ],
+    [
+     "region 2026-08 2026-09 2026-10 2026-11",
+     "East 180.00 190.00 200.00 210.00",
+     "North 280.00 290.00 300.00 310.00",
+     "South 380.00 390.00 400.00 410.00",
+     "West 480.00 490.00 500.00 510.00",
+     "Total 1,320.00 1,360.00 1,400.00 1,440.00"
+    ],
+    [
+     "region 2026-12 Total",
+     "East 220.00 2,080.00",
+     "North 320.00 3,380.00",
+     "South 420.00 4,680.00",
+     "West 520.00 5,980.00",
+     "Total 1,480.00 16,120.00"
+    ]
+   ],
+   "warnings": []
+  },
+  {
+   "note": "a right-to-left Hebrew report: mirrored columns, text read back in logical order",
+   "pages": 1,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "name",
+       "type": "text"
+      },
+      {
+       "name": "price",
+       "type": "number"
+      }
+     ],
+     "rows": [
+      [
+       "שולחן",
+       "10.50"
+      ],
+      [
+       "כיסא",
+       "21.00"
+      ],
+      [
+       "מנורה",
+       "31.50"
+      ]
+     ]
+    },
+    "definition": {
+     "column_header": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "מוצר"
+         }
+        ],
+        "width_mm": 60,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "סכום"
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 62,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 7
+     },
+     "detail": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "name"
+         }
+        ],
+        "width_mm": 60,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "format": {
+         "decimals": 2,
+         "style": "number"
+        },
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "price"
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 62,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 6
+     },
+     "direction": "rtl",
+     "locale": "he",
+     "page": {
+      "size": "A5"
+     },
+     "page_footer": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "value": [
+         {
+          "text": "עמוד "
+         },
+         {
+          "page": "number"
+         },
+         {
+          "text": " מתוך "
+         },
+         {
+          "page": "count"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 2
+       }
+      ],
+      "height_mm": 8
+     },
+     "page_header": {
+      "elements": [
+       {
+        "height_mm": 8,
+        "value": [
+         {
+          "text": "מוצרים"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 10
+     }
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "מוצרים",
+     "סכום מוצר",
+     "10.50 שולחן",
+     "21.00 כיסא",
+     "31.50 מנורה",
+     "עמוד 1 מתוך 1"
+    ]
+   ],
+   "warnings": []
+  },
+  {
+   "note": "text in several scripts: ideographs wrapped at the cell's width, Arabic, Thai and Devanagari shaped, a missing glyph reported",
+   "pages": 1,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "t",
+       "type": "text"
+      }
+     ],
+     "rows": [
+      [
+       "مرحبا بالعالم"
+      ],
+      [
+       "สวัสดีครับ"
+      ],
+      [
+       "नमस्ते दुनिया"
+      ],
+      [
+       "Smile ☺ 😀"
+      ]
+     ]
+    },
+    "definition": {
+     "detail": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "value": [
+         {
+          "field": "t"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 7
+     },
+     "page": {
+      "size": "A5"
+     },
+     "title": {
+      "elements": [
+       {
+        "grow": true,
+        "height_mm": 5,
+        "style": {
+         "size_pt": 10
+        },
+        "value": [
+         {
+          "text": "报表排版分组小计分页重复表头交叉表套打预印"
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 10
+     }
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "报表排版分组小计",
+     "分页重复表头交叉",
+     "表套打预印",
+     "مرحبا بالعالم",
+     "สวัสดีครับ",
+     "नमस्ते दुनिया",
+     "Smile ☺ 😀"
+    ]
+   ],
+   "warnings": [
+    {
+     "code": "missing_glyph",
+     "detail": "U+1F600"
+    }
+   ]
+  },
+  {
+   "note": "German formats: currency (98.765 rounded half to even), percent, dates, a sum with its decimals, an average",
+   "pages": 1,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "item",
+       "type": "text"
+      },
+      {
+       "name": "amount",
+       "type": "number"
+      },
+      {
+       "name": "share",
+       "type": "number"
+      },
+      {
+       "name": "date",
+       "type": "date"
+      }
+     ],
+     "rows": [
+      [
+       "Miete",
+       "1234.5",
+       "0.125",
+       "2026-01-05"
+      ],
+      [
+       "Strom",
+       "98.765",
+       "0.5",
+       "2026-02-28"
+      ]
+     ]
+    },
+    "definition": {
+     "detail": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "item"
+         }
+        ],
+        "width_mm": 25,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "format": {
+         "currency": "EUR",
+         "style": "currency"
+        },
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "amount"
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 25,
+        "y_mm": 0
+       },
+       {
+        "format": {
+         "decimals": 1,
+         "style": "percent"
+        },
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "share"
+         }
+        ],
+        "width_mm": 25,
+        "x_mm": 57,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "date"
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 84,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 7
+     },
+     "locale": "de",
+     "page": {
+      "size": "A5"
+     },
+     "summary": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "Summe"
+         }
+        ],
+        "width_mm": 25,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "format": {
+         "decimals": 3,
+         "style": "number"
+        },
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "total": {
+           "field": "amount",
+           "fn": "sum"
+          }
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 25,
+        "y_mm": 0
+       },
+       {
+        "format": {
+         "decimals": 2,
+         "style": "percent"
+        },
+        "height_mm": 6,
+        "style": {
+         "align": "end",
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "total": {
+           "field": "share",
+           "fn": "avg"
+          }
+         }
+        ],
+        "width_mm": 25,
+        "x_mm": 57,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "total": {
+           "fn": "count"
+          }
+         },
+         {
+          "text": " Posten"
+         }
+        ],
+        "width_mm": 30,
+        "x_mm": 84,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 7
+     }
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "Miete 1.234,50 € 12,5 % 05.01.2026",
+     "Strom 98,76 € 50,0 % 28.02.2026",
+     "Summe 1.333,265 31,25 % 2 Posten"
+    ]
+   ],
+   "warnings": []
+  },
+  {
+   "note": "barcodes and images: EAN-13 with its text, QR, images by name and from cells; bad values warned of",
+   "pages": 1,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "ean",
+       "type": "text"
+      },
+      {
+       "name": "photo",
+       "type": "image"
+      }
+     ],
+     "rows": [
+      [
+       "5901234123457",
+       "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAL0lEQVR4nAAiAN3/BAAAAAA8ZMj/PAAAADwAAAACAGTI/wAAAAAAAAAAAAAAAAMAag0FEQH2I6EAAAAASUVORK5CYII="
+      ],
+      [
+       "12345",
+       "bm90IGFuIGltYWdl"
+      ]
+     ]
+    },
+    "definition": {
+     "detail": {
+      "elements": [
+       {
+        "barcode": {
+         "symbology": "ean-13"
+        },
+        "height_mm": 20,
+        "kind": "barcode",
+        "value": [
+         {
+          "field": "ean"
+         }
+        ],
+        "width_mm": 40,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "height_mm": 15,
+        "kind": "image",
+        "value": [
+         {
+          "field": "photo"
+         }
+        ],
+        "width_mm": 15,
+        "x_mm": 50,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 25
+     },
+     "page": {
+      "size": "A5"
+     },
+     "title": {
+      "elements": [
+       {
+        "height_mm": 20,
+        "kind": "image",
+        "value": [
+         {
+          "text": "logo"
+         }
+        ],
+        "width_mm": 20,
+        "x_mm": 0,
+        "y_mm": 0
+       },
+       {
+        "barcode": {
+         "symbology": "qr"
+        },
+        "height_mm": 20,
+        "kind": "barcode",
+        "value": [
+         {
+          "text": "https://example.com/report"
+         }
+        ],
+        "width_mm": 20,
+        "x_mm": 30,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 20
+     }
+    },
+    "images": {
+     "logo": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAL0lEQVR4nAAiAN3/BAAAAAA8ZMj/PAAAADwAAAACAGTI/wAAAAAAAAAAAAAAAAMAag0FEQH2I6EAAAAASUVORK5CYII="
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "5901234123457"
+    ]
+   ],
+   "warnings": [
+    {
+     "code": "barcode",
+     "detail": "/definition/detail/elements/0: \"12345\""
+    },
+    {
+     "code": "image",
+     "detail": "/definition/detail/elements/1: pdf: not a PNG or JPEG image"
+    }
+   ]
+  },
+  {
+   "note": "no rows: one page with the headers, the footer and a summary of none",
+   "pages": 1,
+   "request": {
+    "data": {
+     "columns": [
+      {
+       "name": "item",
+       "type": "text"
+      }
+     ],
+     "rows": []
+    },
+    "definition": {
+     "column_header": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "text": "Item"
+         }
+        ],
+        "width_mm": 40,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 7
+     },
+     "detail": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "field": "item"
+         }
+        ],
+        "width_mm": 40,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 6
+     },
+     "page": {
+      "size": "A5"
+     },
+     "page_footer": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "align": "center"
+        },
+        "value": [
+         {
+          "text": "Page "
+         },
+         {
+          "page": "number"
+         },
+         {
+          "text": " of "
+         },
+         {
+          "page": "count"
+         }
+        ],
+        "width_mm": 118,
+        "x_mm": 0,
+        "y_mm": 2
+       }
+      ],
+      "height_mm": 8
+     },
+     "summary": {
+      "elements": [
+       {
+        "height_mm": 6,
+        "style": {
+         "padding_mm": 1
+        },
+        "value": [
+         {
+          "total": {
+           "fn": "count"
+          }
+         },
+         {
+          "text": " items"
+         }
+        ],
+        "width_mm": 60,
+        "x_mm": 0,
+        "y_mm": 0
+       }
+      ],
+      "height_mm": 7
+     }
+    }
+   },
+   "source": "reference",
+   "text": [
+    [
+     "Item",
+     "0 items",
+     "Page 1 of 1"
+    ]
+   ],
+   "warnings": []
+  }
+ ],
+ "operation": "renderReport"
+}

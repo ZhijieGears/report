@@ -90,15 +90,15 @@ type barcodeDef struct {
 }
 
 type element struct {
-	pointer        string
-	kind           gen.ElementKind
-	x, y, w, h     float64
-	parts          []part
-	format         gen.Format
-	hasFormat      bool
-	style          style
-	grow, stretch  bool
-	barcode        barcodeDef
+	pointer       string
+	kind          gen.ElementKind
+	x, y, w, h    float64
+	parts         []part
+	format        gen.Format
+	hasFormat     bool
+	style         style
+	grow, stretch bool
+	barcode       barcodeDef
 }
 
 type band struct {
@@ -108,9 +108,9 @@ type band struct {
 }
 
 type group struct {
-	field                           int
-	header, footer                  *band
-	keepTogether, newPage, repeat   bool
+	field                         int
+	header, footer                *band
+	keepTogether, newPage, repeat bool
 }
 
 type column struct {

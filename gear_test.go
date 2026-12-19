@@ -233,7 +233,22 @@ func TestCasesOverHTTP(t *testing.T) {
 
 // unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
 // note (launchpad gears/README.md section 2.5: one case per unit).
-var unitCase = map[string]struct{ file, note string }{}
+var unitCase = map[string]struct{ file, note string }{
+	"fonts":                {"renderReport.json", grouped},
+	"liberation":           {"renderReport.json", grouped},
+	"calendar":             {"renderReport.json", grouped},
+	"barcode":              {"renderReport.json", "barcodes and images: EAN-13 with its text, QR, images by name and from cells; bad values warned of"},
+	"noto-sans-sc":         {"renderReport.json", scripts},
+	"noto-sans-arabic":     {"renderReport.json", scripts},
+	"noto-sans-thai":       {"renderReport.json", scripts},
+	"noto-sans-devanagari": {"renderReport.json", scripts},
+	"noto-sans-hebrew":     {"renderReport.json", "a right-to-left Hebrew report: mirrored columns, text read back in logical order"},
+}
+
+const (
+	grouped = "a grouped report: group totals in the headers, subtotals, a grand total in euros, page N of M"
+	scripts = "text in several scripts: ideographs wrapped at the cell's width, Arabic, Thai and Devanagari shaped, a missing glyph reported"
+)
 
 // In the lazy mode each unit loads on its first use, and several requests using it first at once are safe
 // (launchpad gears/README.md section 2.5); gearcheck -race runs this under the race detector in CI.
@@ -312,7 +327,7 @@ func caseProblems(s *httptest.Server, paths map[string]string, f caseFile, limit
 				continue
 			}
 			if !casejson.Matches(got, c, nil, f.Echo) {
-				out = append(out, fmt.Sprintf("%s %v:\n got  %v\n want %v", f.Operation, c["note"], got, casejson.Expected(c, nil, f.Echo)))
+				out = append(out, fmt.Sprintf("%s %v:\n got  %q\n want %q", f.Operation, c["note"], got, casejson.Expected(c, nil, f.Echo)))
 			}
 		}
 		return out

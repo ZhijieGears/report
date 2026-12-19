@@ -44,6 +44,16 @@ func FontTar(b []byte) ([]*typeset.Font, error) {
 	return out, nil
 }
 
+// fixFamily gives the fonts of a raw file the family the contract names. noto-sans-sc is the weight 400 instance
+// of a variable font, whose name table keeps the default instance's family, "Noto Sans SC Thin" (data/recipes.go).
+func fixFamily(file string, fs []*typeset.Font) {
+	if file == "noto-sans-sc" {
+		for _, f := range fs {
+			f.Family = "Noto Sans SC"
+		}
+	}
+}
+
 // Fonts is the typesetter over all bundled fonts.
 type Fonts struct {
 	TS *typeset.Typesetter
@@ -53,7 +63,8 @@ type Fonts struct {
 // before bold and upright before italic, so the first match of a style is the plain face.
 func NewFonts(files [][]*typeset.Font) *Fonts {
 	var all []*typeset.Font
-	for _, fs := range files {
+	for i, fs := range files {
+		fixFamily(FontFiles[i], fs)
 		fs = slices.Clone(fs)
 		slices.SortStableFunc(fs, func(a, b *typeset.Font) int {
 			if c := strings.Compare(sansFirst(a.Family), sansFirst(b.Family)); c != 0 {

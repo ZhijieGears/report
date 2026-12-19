@@ -156,11 +156,7 @@ func (l *layouter) partText(e element, p part, ev eval) (string, error) {
 		case scopePage:
 			a = ev.page
 		}
-		decimals := -1
-		if e.hasFormat {
-			decimals = e.format.Decimals.Or(-1)
-		}
-		v, ok := a.value(p.total, decimals)
+		v, ok := a.value(p.total, avgDecimals(e))
 		if !ok {
 			return "", nil
 		}
@@ -511,4 +507,17 @@ func (l *layouter) barcode(e element, ev eval, h float64) (func(c *pdf.Content, 
 			}
 		}
 	}, nil
+}
+
+// avgDecimals is how many decimals an average is computed to: the format's (two by default), two more for a
+// percentage, which is the value times 100.
+func avgDecimals(e element) int {
+	d := 2
+	if e.hasFormat && e.format.Decimals.Set {
+		d = e.format.Decimals.Value
+	}
+	if e.hasFormat && e.format.Style.Or("") == gen.FormatStylePercent {
+		d += 2
+	}
+	return d
 }

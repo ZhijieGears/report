@@ -10,16 +10,18 @@ import (
 // (keep), and no more than a page of them: a chain longer than a page is placed as it comes, breaking where it
 // must. Page headers and footers are laid out per page, so they know the page's number and totals.
 type paginator struct {
-	l        *layouter
-	m        *model
-	doc      *pdf.Doc
-	page     *pdf.Page
-	pageNo   int
-	y        float64
-	bottom   float64
-	hasBody  bool
-	pending  []*block
-	pendH    float64
+	l       *layouter
+	m       *model
+	doc     *pdf.Doc
+	page    *pdf.Page
+	pageNo  int
+	y       float64
+	bottom  float64
+	hasBody bool
+	pending []*block
+	pendH   float64
+	// flowing is true while a chain longer than a page is being placed: its blocks go on as they come.
+	flowing  bool
 	pageAcc  *acc
 	placed   *acc
 	repeats  []*block
@@ -117,12 +119,27 @@ func (p *paginator) close() error {
 
 // add takes the next block.
 func (p *paginator) add(b *block) error {
+	if p.flowing {
+		p.flowing = b.keep
+		if b.height > p.y-p.bottom+0.001 && p.hasBody {
+			if err := p.breakPage(); err != nil {
+				return err
+			}
+		}
+		p.place(b)
+		return nil
+	}
 	p.pending = append(p.pending, b)
 	p.pendH += b.height
 	if b.keep && p.pendH <= p.bodyFull {
 		return nil
 	}
-	return p.flush()
+	long := b.keep
+	if err := p.flush(); err != nil {
+		return err
+	}
+	p.flowing = long
+	return nil
 }
 
 // flush places the chain held back: on this page if it fits, else on a new page if it fits on one, else block by
