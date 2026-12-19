@@ -30,7 +30,7 @@ func ucdTest(t *testing.T, rel string) *bufio.Scanner {
 }
 
 // TestLineBreakTest checks LineBreaks against every line of UAX #14's LineBreakTest-17.0.0.txt: ÷ marks a break
-// opportunity, × none; the start of the text is not one.
+// opportunity, × none; the start of the text is not one. (Unicode 17.0)
 func TestLineBreakTest(t *testing.T) {
 	sc := ucdTest(t, "segmenter/test/LineBreakTest.txt")
 	n := 0
@@ -72,7 +72,7 @@ func TestLineBreakTest(t *testing.T) {
 
 // TestBidiCharacterTest checks Levels and VisualOrder against every line of UAX #9's BidiCharacterTest-17.0.0.txt:
 // the characters, the paragraph direction (0 LTR, 1 RTL, 2 auto), the resolved paragraph level, each character's
-// level (x: removed by rule X9) and the visual order of the characters not removed.
+// level (x: removed by rule X9) and the visual order of the characters not removed. (Unicode 17.0)
 func TestBidiCharacterTest(t *testing.T) {
 	sc := ucdTest(t, "bidi/test/BidiCharacterTest.txt")
 	n := 0

@@ -1,6 +1,6 @@
 // Package numfmt writes decimal numbers, percentages and amounts of money the way a locale writes them, by the
 // number patterns, symbols, numbering systems and currency symbols of CLDR 48 (UTS #35 part 3, "Numbers"): what ICU
-// 78's number formatter writes for the same locale and options.
+// 78's number formatter writes for the same locale and options. The tables come from cldr-json 48.0.0 (internal/numfmt/cldr_data.go).
 package numfmt
 
 import (
@@ -11,7 +11,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// Style is what a number is written as.
 type Style int
 
 const (
@@ -29,7 +28,6 @@ type Options struct {
 	Currency string
 }
 
-// Locale is a resolved locale.
 type Locale struct{ l *locale }
 
 // Resolve finds the CLDR locale of a BCP 47 tag: the tag, then the tag with its last subtag dropped, until a
@@ -50,7 +48,6 @@ func Resolve(tag string) Locale {
 	return Locale{find("und")}
 }
 
-// ID is the CLDR locale used.
 func (l Locale) ID() string { return l.l.id }
 
 func find(tag string) *locale {
@@ -87,14 +84,9 @@ func (l Locale) CurrencySymbol(code string) string {
 	return code
 }
 
-// CurrencyDigits is the number of decimals of a currency (CLDR supplemental currencyData), 2 when not listed.
+// CurrencyDigits is the number of decimals of a currency (CLDR supplemental currencyData), 2 when not listed. (CLDR 48.0)
 func CurrencyDigits(code string) int {
-	i, ok := slices.BinarySearchFunc(currencyDigits[:], code, func(c struct {
-		code   string
-		digits int
-	}, k string) int {
-		return strings.Compare(c.code, k)
-	})
+	i, ok := slices.BinarySearchFunc(currencyDigits[:], code, func(c currency, k string) int { return strings.Compare(c.code, k) })
 	if ok {
 		return currencyDigits[i].digits
 	}
@@ -134,9 +126,11 @@ func parse(p string) pattern {
 	return out
 }
 
-func isNum(c rune) bool { return c == '#' || c == '0' || c == ',' || c == '.' || (c >= '1' && c <= '9') }
+func isNum(c rune) bool {
+	return c == '#' || c == '0' || c == ',' || c == '.' || (c >= '1' && c <= '9')
+}
 
-// number is the numeric part of a subpattern; affixes the text around it, with quotes removed ('' is a quote).
+// number is the numeric part of a subpattern; affixes the text around it, with quotes removed (” is a quote). (UTS #35 part 3 section 3.2, CLDR 48.0)
 func number(sub string) string {
 	start, end := -1, -1
 	quoted := false
@@ -185,7 +179,7 @@ func affixes(sub string) (string, string) {
 	return pre.String(), suf.String()
 }
 
-// Format writes a decimal number (its text as the strconv or shopspring/decimal syntax reads it).
+// Format writes a decimal number (its text as the strconv or shopspring/decimal syntax reads it). (UTS #35 part 3 section 3.2, CLDR 48.0)
 func (l Locale) Format(v decimal.Decimal, o Options) string {
 	d := l.l
 	var p pattern
@@ -207,7 +201,7 @@ func (l Locale) Format(v decimal.Decimal, o Options) string {
 		if o.Decimals < 0 {
 			o.Decimals = CurrencyDigits(o.Currency)
 		}
-	default:
+	case Decimal:
 		p = parse(d.decimalPat)
 	}
 	if o.Decimals < 0 {

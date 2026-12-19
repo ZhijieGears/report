@@ -3,7 +3,6 @@ package bidi
 import (
 	"container/list"
 	"sort"
-
 )
 
 // This file contains a port of the reference implementation of the
@@ -33,7 +32,7 @@ import (
 // Bidi_Paired_Bracket_Type property value is Open.
 //
 // BD15. A closing paired bracket is a character whose
-// Bidi_Paired_Bracket_Type property value is Close.
+// Bidi_Paired_Bracket_Type property value is Close. (UAX #9 for Unicode 17.0)
 type bracketType byte
 
 const (
@@ -42,14 +41,11 @@ const (
 	bpClose
 )
 
-// bracketPair holds a pair of index values for opening and closing bracket
-// location of a bracket pair.
 type bracketPair struct {
 	opener int
 	closer int
 }
 
-// bracketPairs is a slice of bracketPairs with a sort.Interface implementation.
 type bracketPairs []bracketPair
 
 func (b bracketPairs) Len() int           { return len(b) }
@@ -63,7 +59,7 @@ func (b bracketPairs) Less(i, j int) bool { return b[i].opener < b[j].opener }
 // takes the direction type for the start-of-sentence and the embedding level.
 //
 // The identifiers for bracket types are the rune of the canonicalized opening
-// bracket for brackets (open or close) or 0 for runes that are not brackets.
+// bracket for brackets (open or close) or 0 for runes that are not brackets. (UAX #9 for Unicode 17.0)
 func resolvePairedBrackets(s *isolatingRunSequence) {
 	p := bracketPairer{
 		sos:              s.sos,
@@ -80,7 +76,7 @@ func resolvePairedBrackets(s *isolatingRunSequence) {
 }
 
 type bracketPairer struct {
-	sos BidiClass // direction corresponding to start of sequence
+	sos BidiClass
 
 	// The following is a restatement of BD 16 using non-algorithmic language.
 	//
@@ -92,26 +88,16 @@ type bracketPairer struct {
 	// - the closing character of a pair follows the opening character
 	// - any bracket character can belong at most to one pair, the earliest possible one
 	// - any bracket character not part of a pair is treated like an ordinary character
-	// - pairs may nest properly, but their spans may not overlap otherwise
+	// - pairs may nest properly, but their spans may not overlap otherwise (UAX #9 for Unicode 17.0)
 
-	// Bracket characters with canonical decompositions are supposed to be
-	// treated as if they had been normalized, to allow normalized and non-
-	// normalized text to give the same result. In this implementation that step
-	// is pushed out to the caller. The caller has to ensure that the pairValue
-	// slices contain the rune of the opening bracket after normalization for
-	// any opening or closing bracket.
+	openers *list.List
 
-	openers *list.List // list of positions for opening brackets
-
-	// bracket pair positions sorted by location of opening bracket
 	pairPositions bracketPairs
 
-	codesIsolatedRun []BidiClass // directional bidi codes for an isolated run
-	indexes          []int           // array of index values into the original string
+	codesIsolatedRun []BidiClass // directional bidi codes for an isolated run (UAX #9 for Unicode 17.0)
+	indexes          []int
 }
 
-// matchOpener reports whether characters at given positions form a matching
-// bracket pair.
 func (p *bracketPairer) matchOpener(pairValues []rune, opener, closer int) bool {
 	// Beware of equivalence for U+3008/U+3009 and U+2329/U+232A :
 	// see https://www.unicode.org/reports/tr9/#BD16
@@ -131,37 +117,27 @@ const maxPairingDepth = 63
 //
 // This implementation uses a linked list instead of a stack, because, while
 // elements are added at the front (like a push) they are not generally removed
-// in atomic 'pop' operations, reducing the benefit of the stack archetype.
+// in atomic 'pop' operations, reducing the benefit of the stack archetype. (UAX #9 for Unicode 17.0)
 func (p *bracketPairer) locateBrackets(pairTypes []bracketType, pairValues []rune) {
-	// traverse the run
-	// do that explicitly (not in a for-each) so we can record position
 	for i, index := range p.indexes {
-
-		// look at the bracket type for each character
 		if pairTypes[index] == bpNone || p.codesIsolatedRun[i] != BD_ON {
-			// continue scanning
 			continue
 		}
-		switch pairTypes[index] {
+		switch pairTypes[index] { //nolint:exhaustive // the classes or directions not listed take the default path, as in go-text/typesetting v0.3.5
 		case bpOpen:
-			// check if maximum pairing depth reached
 			if p.openers.Len() == maxPairingDepth {
 				p.openers.Init()
 				return
 			}
-			// remember opener location, most recent first
 			p.openers.PushFront(i)
 
 		case bpClose:
-			// see if there is a match
 			count := 0
 			for elem := p.openers.Front(); elem != nil; elem = elem.Next() {
 				count++
-				opener := elem.Value.(int)
+				opener := elem.Value.(int) //nolint:forcetypeassert // the list holds only indices, as in go-text/typesetting v0.3.5
 				if p.matchOpener(pairValues, opener, i) {
-					// if the opener matches, add nested pair to the ordered list
 					p.pairPositions = append(p.pairPositions, bracketPair{opener, i})
-					// remove up to and including matched opener
 					for ; count > 0; count-- {
 						p.openers.Remove(p.openers.Front())
 					}
@@ -169,8 +145,6 @@ func (p *bracketPairer) locateBrackets(pairTypes []bracketType, pairValues []run
 				}
 			}
 			sort.Sort(p.pairPositions)
-			// if we get here, the closing bracket matched no openers
-			// and gets ignored
 		}
 	}
 }
@@ -224,13 +198,13 @@ func (p *bracketPairer) locateBrackets(pairTypes []bracketType, pairValues []run
 // both resolve to the same level when resolved individually using rules N1
 // and N2.
 //
-// e ( NI ) o -> e ( NI ) o
+// e ( NI ) o -> e ( NI ) o (UAX #9 for Unicode 17.0)
 
 // getStrongTypeN0 maps character's directional code to strong type as required
-// by rule N0.
+// by rule N0. (UAX #9 for Unicode 17.0)
 func (p *bracketPairer) getStrongTypeN0(index int) BidiClass {
-	switch p.codesIsolatedRun[index] {
-	// in the scope of N0, number types are treated as R
+	switch p.codesIsolatedRun[index] { //nolint:exhaustive // the classes or directions not listed take the default path, as in go-text/typesetting v0.3.5
+	// in the scope of N0, number types are treated as R (UAX #9 for Unicode 17.0)
 	case BD_EN, BD_AN, BD_AL, BD_R:
 		return BD_R
 	case BD_L:
@@ -244,7 +218,7 @@ func (p *bracketPairer) getStrongTypeN0(index int) BidiClass {
 // assuming the given embedding direction.
 //
 // It returns ON if no strong type is found. If a single strong type is found,
-// it returns this type. Otherwise it returns the embedding direction.
+// it returns this type. Otherwise it returns the embedding direction. (UAX #9 for Unicode 17.0)
 func (p *bracketPairer) classifyPairContent(loc bracketPair, dirEmbed BidiClass) BidiClass {
 	dirOpposite := BD_ON
 	for i := loc.opener + 1; i < loc.closer; i++ {
@@ -253,52 +227,44 @@ func (p *bracketPairer) classifyPairContent(loc bracketPair, dirEmbed BidiClass)
 			continue
 		}
 		if dir == dirEmbed {
-			return dir // type matching embedding direction found
+			return dir // type matching embedding direction found (UAX #9 for Unicode 17.0)
 		}
 		dirOpposite = dir
 	}
-	// return ON if no strong type found, or class opposite to dirEmbed
 	return dirOpposite
 }
 
-// classBeforePair determines which strong types are present before a Bracket
-// Pair. Return R or L if strong type found, otherwise ON.
 func (p *bracketPairer) classBeforePair(loc bracketPair) BidiClass {
 	for i := loc.opener - 1; i >= 0; i-- {
 		if dir := p.getStrongTypeN0(i); dir != BD_ON {
 			return dir
 		}
 	}
-	// no strong types found, return sos
 	return p.sos
 }
 
-// assignBracketType implements rule N0 for a single bracket pair.
+// assignBracketType implements rule N0 for a single bracket pair. (UAX #9 for Unicode 17.0)
 func (p *bracketPairer) assignBracketType(loc bracketPair, dirEmbed BidiClass, initialTypes []BidiClass) {
-	// rule "N0, a", inspect contents of pair
+	// rule "N0, a", inspect contents of pair (UAX #9 for Unicode 17.0)
 	dirPair := p.classifyPairContent(loc, dirEmbed)
 
-	// dirPair is now L, R, or N (no strong type found)
-
 	// the following logical tests are performed out of order compared to
-	// the statement of the rules but yield the same results
+	// the statement of the rules but yield the same results (UAX #9 for Unicode 17.0)
 	if dirPair == BD_ON {
-		return // case "d" - nothing to do
+		return
 	}
 
 	if dirPair != dirEmbed {
-		// case "c": strong type found, opposite - check before (c.1)
 		dirPair = p.classBeforePair(loc)
 		if dirPair == dirEmbed || dirPair == BD_ON {
-			// no strong opposite type found before - use embedding (c.2)
+			// no strong opposite type found before - use embedding (c.2) (UAX #9 for Unicode 17.0)
 			dirPair = dirEmbed
 		}
 	}
 	// else: case "b", strong type found matching embedding,
 	// no explicit action needed, as dirPair is already set to embedding
-	// direction
+	// direction (UAX #9 for Unicode 17.0)
 
-	// set the bracket types to the type found
 	p.setBracketsToType(loc, dirPair, initialTypes)
 }
 
@@ -323,7 +289,7 @@ func (p *bracketPairer) setBracketsToType(loc bracketPair, dirPair BidiClass, in
 	}
 }
 
-// resolveBrackets implements rule N0 for a list of pairs.
+// resolveBrackets implements rule N0 for a list of pairs. (UAX #9 for Unicode 17.0)
 func (p *bracketPairer) resolveBrackets(dirEmbed BidiClass, initialTypes []BidiClass) {
 	for _, loc := range p.pairPositions {
 		p.assignBracketType(loc, dirEmbed, initialTypes)

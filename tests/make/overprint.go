@@ -15,7 +15,6 @@ const (
 
 var mono = obj{"font_family": "monospace", "size_pt": 12}
 
-// opField is a field of the overprint cases with what the reference works out for its value.
 type opField struct {
 	name, fit, value string
 	x, y, w, h       float64
@@ -34,7 +33,7 @@ func (f opField) def() obj {
 }
 
 // wrapMono breaks text at spaces (UAX #14 allows a break after a space) into lines of at most n characters, not
-// counting a trailing space; a word longer than a line is cut at n characters.
+// counting a trailing space; a word longer than a line is cut at n characters. (Unicode 17.0)
 func wrapMono(s string, n int) []string {
 	var lines []string
 	cur := ""
@@ -129,11 +128,14 @@ func overprintCases() []any {
 		results = append(results, obj{"name": f.name, "size_pt": size, "lines": l, "clipped": clipped})
 	}
 	warnings := []any{obj{"code": "text_clipped", "detail": "/sheets/0/amount; /sheets/0/code"}}
-	one := obj{"note": "fields fitted to their boxes: shrunk, wrapped, truncated, one character per comb cell; with a calibration offset",
+	one := obj{
+		"note":    "fields fitted to their boxes: shrunk, wrapped, truncated, one character per comb cell; with a calibration offset",
 		"source":  "reference",
 		"request": obj{"form": obj{"width_mm": 210, "height_mm": 99, "fields": defs}, "calibration": obj{"offset_x_mm": 2, "offset_y_mm": -1}, "sheets": []any{sheet}},
-		"pages":   1, "text": []any{toAny(lines)}, "sheets": []any{obj{"fields": results}}, "warnings": warnings}
-	two := obj{"note": "two sheets with the form's background shown for preview; empty and missing fields left blank",
+		"pages":   1, "text": []any{toAny(lines)}, "sheets": []any{obj{"fields": results}}, "warnings": warnings,
+	}
+	two := obj{
+		"note":   "two sheets with the form's background shown for preview; empty and missing fields left blank",
 		"source": "reference",
 		"request": obj{"form": obj{"width_mm": 100, "height_mm": 50, "background": tinyPNGBytes(), "fields": []any{
 			obj{"name": "to", "x_mm": 5, "y_mm": 5, "width_mm": 80, "height_mm": 8, "style": mono},
@@ -144,7 +146,8 @@ func overprintCases() []any {
 			obj{"fields": []any{obj{"name": "to", "size_pt": 12, "lines": []any{"Ann Smith"}, "clipped": false}, obj{"name": "ref", "size_pt": 12, "lines": []any{"INV-1"}, "clipped": false}}},
 			obj{"fields": []any{obj{"name": "to", "size_pt": 12, "lines": []any{"Bob Lee"}, "clipped": false}, obj{"name": "ref", "size_pt": 12, "lines": []any{}, "clipped": false}}},
 		},
-		"warnings": []any{}}
+		"warnings": []any{},
+	}
 	return []any{one, two}
 }
 

@@ -43,7 +43,7 @@ func fetch(url, sum string) ([]byte, error) {
 		return nil, err
 	}
 	path := filepath.Join(dir, "gears", "data", sum)
-	if b, err := os.ReadFile(path); err == nil {
+	if b, err := os.ReadFile(path); err == nil { //nolint:gosec // the user cache directory, named by a pinned sha256
 		return check(b, sum)
 	}
 	c := &http.Client{Timeout: 5 * time.Minute}
@@ -119,10 +119,10 @@ type currencies struct {
 }
 
 type locale struct {
-	id, digits, decimal, group, minus, plus, percent string
-	currencyDecimal, currencyGroup                   string
+	id, digits, decimal, group, minus, plus, percent      string
+	currencyDecimal, currencyGroup                        string
 	decimalPat, percentPat, currencyPat, currencyAlphaPat string
-	minGrouping                                          int
+	minGrouping                                           int
 }
 
 func run(out string) error {
@@ -142,9 +142,7 @@ func run(out string) error {
 	}
 	var sys struct {
 		Supplemental struct {
-			NumberingSystems map[string]struct {
-				Digits string `json:"_digits"`
-			} `json:"numberingSystems"`
+			NumberingSystems map[string]system `json:"numberingSystems"`
 		} `json:"supplemental"`
 	}
 	if err := json.Unmarshal(all["core:package/supplemental/numberingSystems.json"], &sys); err != nil {
@@ -256,7 +254,7 @@ func run(out string) error {
 		id, code, _ := strings.Cut(k, "|")
 		fmt.Fprintf(&b, "\t{%q, %q},\n", id+"|"+code, symbols[id][code])
 	}
-	b.WriteString("}\n\nvar currencyDigits = [...]struct {\n\tcode   string\n\tdigits int\n}{\n")
+	b.WriteString("}\n\nvar currencyDigits = [...]currency{\n")
 	for _, code := range slices.Sorted(func(yield func(string) bool) {
 		for k := range cur.Supplemental.CurrencyData.Fractions {
 			if !yield(k) {
@@ -275,12 +273,15 @@ func run(out string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(out, src, 0o600)
+	return os.WriteFile(out, src, 0o600) //nolint:gosec // the file go generate names
 }
 
-func readLocale(id string, n map[string]json.RawMessage, systems map[string]struct {
+// system is a numbering system of CLDR's supplemental numberingSystems.json.
+type system struct {
 	Digits string `json:"_digits"`
-}) (locale, error) {
+}
+
+func readLocale(id string, n map[string]json.RawMessage, systems map[string]system) (locale, error) {
 	var system string
 	if err := json.Unmarshal(n["defaultNumberingSystem"], &system); err != nil {
 		return locale{}, err
@@ -311,8 +312,12 @@ func readLocale(id string, n map[string]json.RawMessage, systems map[string]stru
 	if len([]rune(digits)) != 10 {
 		return locale{}, fmt.Errorf("numbering system %s has no decimal digits", system)
 	}
-	return locale{id: id, digits: digits, decimal: symbols["decimal"], group: symbols["group"], minus: symbols["minusSign"], plus: symbols["plusSign"],
-		percent: symbols["percentSign"], currencyDecimal: or(symbols["currencyDecimal"], symbols["decimal"]), currencyGroup: or(symbols["currencyGroup"], symbols["group"]), decimalPat: dec.Standard, percentPat: pct.Standard, currencyPat: cur.Standard, currencyAlphaPat: cur.Alpha, minGrouping: mg}, nil
+	return locale{
+		id: id, digits: digits, decimal: symbols["decimal"], group: symbols["group"], minus: symbols["minusSign"], plus: symbols["plusSign"],
+		percent: symbols["percentSign"], currencyDecimal: or(symbols["currencyDecimal"], symbols["decimal"]),
+		currencyGroup: or(symbols["currencyGroup"], symbols["group"]), decimalPat: dec.Standard, percentPat: pct.Standard,
+		currencyPat: cur.Standard, currencyAlphaPat: cur.Alpha, minGrouping: mg,
+	}, nil
 }
 
 func or(a, b string) string {

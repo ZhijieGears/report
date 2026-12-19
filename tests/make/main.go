@@ -48,7 +48,6 @@ func fail(err error) {
 
 type obj = map[string]any
 
-// el is a band element; text one of fixed text, field one showing a field.
 func el(x, y, w, h float64, value []any, more ...obj) obj {
 	e := obj{"x_mm": x, "y_mm": y, "width_mm": w, "height_mm": h, "value": value}
 	for _, m := range more {
@@ -64,7 +63,7 @@ func field(s string) obj { return obj{"field": s} }
 
 // block is a band instance in the reference pagination: its height in millimetres, the lines it reads back as,
 // whether it stays on the page of the next block (keep), starts a new page (newPage), and is repeated at the top
-// of following pages (repeat) until a block ends it (end).
+// of following pages (repeat) until a block ends it (end). (contract/openapi.yaml)
 type block struct {
 	h       float64
 	lines   []string
@@ -74,8 +73,6 @@ type block struct {
 	end     bool
 }
 
-// page is the frame of every page: the lines above and below the body, given the page number and count, and the
-// body's height in millimetres.
 type page struct {
 	head, foot func(n, count int) []string
 	body       float64

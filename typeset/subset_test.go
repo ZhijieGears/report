@@ -3,6 +3,7 @@ package typeset
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -47,7 +48,7 @@ func TestSubsetKeepsIndicesAndComponents(t *testing.T) {
 	if checksum(sub) != 0xB1B0AFBA {
 		t.Errorf("file checksum %#x", checksum(sub))
 	}
-	// The subset has no cmap (a PDF maps glyph indices itself), so it is read table by table.
+	// The subset has no cmap (a PDF maps glyph indices itself), so it is read table by table. (ISO 32000-1 9.9)
 	tables, err := tableDirectory(sub)
 	if err != nil {
 		t.Fatal(err)
@@ -81,7 +82,6 @@ func TestSubsetKeepsIndicesAndComponents(t *testing.T) {
 	}
 }
 
-// A font with CFF outlines is refused.
 func TestSubsetRefusesCFF(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("testdata", "harfbuzz", "text-rendering-tests", "fonts", "TestGSUBOne.otf"))
 	if err != nil {
@@ -91,7 +91,7 @@ func TestSubsetRefusesCFF(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Subset(f, []GID{1}); err != ErrNotTrueType {
+	if _, err := Subset(f, []GID{1}); !errors.Is(err, ErrNotTrueType) {
 		t.Errorf("got %v", err)
 	}
 }

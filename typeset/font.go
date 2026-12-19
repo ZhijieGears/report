@@ -16,15 +16,14 @@ import (
 	ot "github.com/go-text/typesetting/font/opentype"
 )
 
-// GID is a glyph index of a font.
 type GID = uint16
 
-// Font is one face of a font file. It is safe for concurrent use; the caches the shaper needs are per Shaper.
+// Font is one face of a font file. It is safe for concurrent use; the caches the shaper needs are per Shaper. (OpenType 1.9.1, "Font file")
 type Font struct {
-	// Family is the typographic family name (OpenType name IDs 16, else 1); Bold and Italic its style.
+	// Family is the typographic family name (OpenType name IDs 16, else 1); Bold and Italic its style. (OpenType 1.9.1, name table)
 	Family       string
 	Bold, Italic bool
-	// PostScript is the PostScript name (name ID 6), the name a PDF gives the embedded font.
+	// PostScript is the PostScript name (name ID 6), the name a PDF gives the embedded font. (ISO 32000-1 9.6.2)
 	PostScript string
 
 	font   *font.Font
@@ -38,7 +37,6 @@ type Font struct {
 	glyf                 bool
 }
 
-// ErrNotFont is returned for data that is not a TrueType or OpenType font this package reads.
 var ErrNotFont = errors.New("typeset: not a TrueType or OpenType font")
 
 // ParseFont reads one font from an sfnt file (OpenType 1.9.1, "Organization of an OpenType font"). The data is
@@ -55,11 +53,11 @@ func ParseFont(data []byte) (*Font, error) {
 	}
 	ld, err := ot.NewLoader(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrNotFont, err)
+		return nil, fmt.Errorf("%w: %w", ErrNotFont, err)
 	}
 	f, err := font.NewFont(ld)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrNotFont, err)
+		return nil, fmt.Errorf("%w: %w", ErrNotFont, err)
 	}
 	if f.Upem() == 0 {
 		return nil, fmt.Errorf("%w: unitsPerEm is 0", ErrNotFont)
@@ -86,23 +84,22 @@ func ParseFont(data []byte) (*Font, error) {
 	return out, nil
 }
 
-// Upem is the font's units per em; Glyphs its number of glyphs.
 func (f *Font) Upem() int   { return f.upem }
 func (f *Font) Glyphs() int { return f.glyphs }
 
-// Metrics gives the ascent, descent (positive below the baseline) and line gap in font units.
+// Metrics gives the ascent, descent (positive below the baseline) and line gap in font units. (OpenType 1.9.1, hhea and OS/2)
 func (f *Font) Metrics() (ascent, descent, gap int) { return f.ascent, f.descent, f.gap }
 
-// Has reports whether the font maps the character to a glyph (its cmap table).
+// Has reports whether the font maps the character to a glyph (its cmap table). (OpenType 1.9.1, cmap table)
 func (f *Font) Has(r rune) bool {
 	_, ok := f.font.NominalGlyph(r)
 	return ok
 }
 
-// Glyph gives the glyph the cmap table maps the character to.
+// Glyph gives the glyph the cmap table maps the character to. (OpenType 1.9.1)
 func (f *Font) Glyph(r rune) (GID, bool) {
 	g, ok := f.font.NominalGlyph(r)
-	return GID(g), ok
+	return GID(g), ok //nolint:gosec // glyph indices of a font fit 16 bits (OpenType 1.9.1, maxp numGlyphs)
 }
 
 // Advance gives a glyph's advance width in font units from the hmtx table (OpenType 1.9.1, hmtx: glyphs past
@@ -117,7 +114,7 @@ func (f *Font) Advance(g GID) int {
 	return int(binary.BigEndian.Uint16(hmtx[4*i:]))
 }
 
-// GlyphName gives a glyph's name from the post table, or "" when the font has none.
+// GlyphName gives a glyph's name from the post table, or "" when the font has none. (OpenType 1.9.1)
 func (f *Font) GlyphName(g GID) string { return f.font.GlyphName(font.GID(g)) }
 
 // BBox gives the font's bounding box from the head table (xMin, yMin, xMax, yMax) in font units.
@@ -128,7 +125,7 @@ func (f *Font) BBox() [4]int {
 }
 
 // ItalicAngle gives the italic angle of the post table in degrees; CapHeight the cap height of OS/2 (version 2 and
-// later) in font units, or the ascent; Monospaced whether post says so.
+// later) in font units, or the ascent; Monospaced whether post says so. (OpenType 1.9.1)
 func (f *Font) ItalicAngle() float64 {
 	p := pad(f.tables["post"], 32)
 	return float64(int32(binary.BigEndian.Uint32(p[4:8]))) / 65536 //nolint:gosec // a signed Fixed
@@ -146,7 +143,7 @@ func (f *Font) Monospaced() bool {
 	return binary.BigEndian.Uint32(pad(f.tables["post"], 32)[12:16]) != 0
 }
 
-// TrueType reports whether the outlines are TrueType (glyf), the ones Subset cuts.
+// TrueType reports whether the outlines are TrueType (glyf), the ones Subset cuts. (OpenType 1.9.1, glyf table)
 func (f *Font) TrueType() bool { return f.glyf }
 
 func pad(b []byte, n int) []byte {
@@ -163,7 +160,7 @@ func tableDirectory(data []byte) (map[string][]byte, error) {
 		return nil, ErrNotFont
 	}
 	switch v := binary.BigEndian.Uint32(data); v {
-	case 0x00010000, 0x74727565, 0x4F54544F: // 1.0, 'true', 'OTTO'
+	case 0x00010000, 0x74727565, 0x4F54544F: // 1.0, 'true', 'OTTO' (OpenType 1.9.1, sfntVersion)
 	default:
 		return nil, fmt.Errorf("%w: sfnt version %#x", ErrNotFont, v)
 	}

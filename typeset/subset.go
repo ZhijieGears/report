@@ -6,7 +6,6 @@ import (
 	"slices"
 )
 
-// ErrNotTrueType is returned by Subset for fonts with CFF or CFF2 outlines.
 var ErrNotTrueType = errors.New("typeset: only TrueType (glyf) outlines can be subset")
 
 // Subset writes a TrueType font with the outlines of the glyphs given, of the composite glyphs' components and of
@@ -56,8 +55,8 @@ func Subset(f *Font, glyphs []GID) ([]byte, error) {
 	}
 	newLoca = binary.BigEndian.AppendUint32(newLoca, uint32(len(newGlyf))) //nolint:gosec // as above
 	head := slices.Clone(pad(f.tables["head"], 54))
-	binary.BigEndian.PutUint32(head[8:12], 0)  // checkSumAdjustment, set below
-	binary.BigEndian.PutUint16(head[50:52], 1) // indexToLocFormat: long
+	binary.BigEndian.PutUint32(head[8:12], 0)  // checkSumAdjustment, set below (OpenType 1.9.1, head table)
+	binary.BigEndian.PutUint16(head[50:52], 1) // indexToLocFormat: long (OpenType 1.9.1, head table)
 	tables := map[string][]byte{"head": head, "hhea": f.tables["hhea"], "hmtx": f.tables["hmtx"], "maxp": f.tables["maxp"], "loca": newLoca, "glyf": newGlyf}
 	for _, t := range []string{"cvt ", "fpgm", "prep", "OS/2"} {
 		if b, ok := f.tables[t]; ok {
@@ -104,20 +103,20 @@ func components(g []byte) []GID {
 		flags := binary.BigEndian.Uint16(g[o:])
 		out = append(out, binary.BigEndian.Uint16(g[o+2:]))
 		o += 4
-		if flags&0x0001 != 0 { // ARG_1_AND_2_ARE_WORDS
+		if flags&0x0001 != 0 { // ARG_1_AND_2_ARE_WORDS (OpenType 1.9.1, glyf table)
 			o += 4
 		} else {
 			o += 2
 		}
 		switch {
-		case flags&0x0008 != 0: // WE_HAVE_A_SCALE
+		case flags&0x0008 != 0: // WE_HAVE_A_SCALE (OpenType 1.9.1)
 			o += 2
-		case flags&0x0040 != 0: // WE_HAVE_AN_X_AND_Y_SCALE
+		case flags&0x0040 != 0: // WE_HAVE_AN_X_AND_Y_SCALE (OpenType 1.9.1)
 			o += 4
-		case flags&0x0080 != 0: // WE_HAVE_A_TWO_BY_TWO
+		case flags&0x0080 != 0: // WE_HAVE_A_TWO_BY_TWO (OpenType 1.9.1)
 			o += 8
 		}
-		if flags&0x0020 == 0 { // MORE_COMPONENTS
+		if flags&0x0020 == 0 { // MORE_COMPONENTS (OpenType 1.9.1)
 			break
 		}
 	}
@@ -143,9 +142,9 @@ func writeSfnt(tables map[string][]byte) []byte {
 		sel++
 	}
 	out := binary.BigEndian.AppendUint32(nil, 0x00010000)
-	out = binary.BigEndian.AppendUint16(out, uint16(n))         //nolint:gosec // a handful of tables
-	out = binary.BigEndian.AppendUint16(out, uint16(entry*16))  //nolint:gosec // as above
-	out = binary.BigEndian.AppendUint16(out, uint16(sel))       //nolint:gosec // as above
+	out = binary.BigEndian.AppendUint16(out, uint16(n)) //nolint:gosec // a handful of tables
+	out = binary.BigEndian.AppendUint16(out, uint16(entry*16))
+	out = binary.BigEndian.AppendUint16(out, uint16(sel))
 	out = binary.BigEndian.AppendUint16(out, uint16(n*16-entry*16)) //nolint:gosec // as above
 	off := 12 + 16*n
 	headAt := 0

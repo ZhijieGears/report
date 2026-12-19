@@ -87,10 +87,10 @@ func RenderOverprint(ctx context.Context, env Env, req *gen.OverprintRequest) (*
 	return out, nil
 }
 
-// step is the size step of shrinking, in points.
+// step is the size step of shrinking, in points. (contract/openapi.yaml)
 const step = 0.5
 
-// fit sets a field's value in its box as the field's fit says and draws it.
+// fit sets a field's value in its box as the field's fit says and draws it. (contract/openapi.yaml)
 func (l *layouter) fit(c *pdf.Content, f gen.Field, e element, value string) gen.FieldResult {
 	res := gen.FieldResult{Name: f.Name, SizePt: e.style.size, Lines: []string{}}
 	if value == "" {
@@ -161,7 +161,7 @@ func (l *layouter) fit(c *pdf.Content, f gen.Field, e element, value string) gen
 }
 
 // cut keeps of the text what fits: the lines that fit the height and, on one line, the most grapheme clusters
-// that fit the width.
+// that fit the width. (Unicode 17.0, UAX #29 grapheme clusters)
 func (l *layouter) cut(st style, value string, width, avail, h float64, wrap bool, layout func(style, string, float64) typeset.Text) typeset.Text {
 	if wrap {
 		t := layout(st, value, width)

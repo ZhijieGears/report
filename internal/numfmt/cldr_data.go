@@ -2748,10 +2748,7 @@ var symbols = [...]symbol{
 	{"zu|ZAR", "R"},
 }
 
-var currencyDigits = [...]struct {
-	code   string
-	digits int
-}{
+var currencyDigits = [...]currency{
 	{"ADP", 0},
 	{"AFN", 0},
 	{"ALL", 0},

@@ -18,10 +18,9 @@ type Image struct {
 	W, H int
 }
 
-// MaxPixels bounds the pixels of one image, so a small hostile file cannot make the writer decode a huge one.
+// MaxPixels bounds the pixels of one image, so a small hostile file cannot make the writer decode a huge one. (25000000 pixels: a 5000 by 5000 image, about 95 MiB of RGBA when decoded)
 const MaxPixels = 25_000_000
 
-// ErrImage is returned for data that is not a PNG or JPEG image this writer takes.
 var ErrImage = errors.New("pdf: not a PNG or JPEG image")
 
 // Image writes a PNG or JPEG image (the same bytes once per document): a baseline or progressive JPEG in gray, RGB

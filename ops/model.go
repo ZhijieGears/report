@@ -11,7 +11,7 @@ import (
 	"github.com/ZhijieGears/report/typeset"
 )
 
-// RequestError is a request this Gear can never process: a problem with status 400 and Code.
+// RequestError is a request this Gear can never process: a problem with status 400 and Code. (github.com/ZhijieGears/gearkit/go v0.10.0, errors)
 type RequestError struct {
 	Code   string
 	Detail string
@@ -55,7 +55,6 @@ type style struct {
 	dir        typeset.Direction
 }
 
-// lineHeight is the distance between baselines.
 func (s style) lineHeight() float64 {
 	return s.spacing * typeset.Style{Font: s.font, Size: s.size}.LineHeight()
 }
@@ -118,7 +117,7 @@ type column struct {
 	typ  gen.ColumnType
 }
 
-// model is a definition checked and resolved against the data's columns and the fonts.
+// model is a definition checked and resolved against the data's columns and the fonts. (contract/openapi.yaml)
 type model struct {
 	locale          string
 	num             numfmt.Locale
@@ -254,7 +253,7 @@ func compile(f *Fonts, req *gen.ReportRequest) (*model, error) {
 	return m, nil
 }
 
-// bandKind says where a band is: which values are known when it is laid out.
+// bandKind says where a band is: which values are known when it is laid out. (contract/openapi.yaml)
 type bandKind struct {
 	page, title, summary, detail bool
 	header, footer               bool
@@ -273,8 +272,10 @@ func (m *model) band(f *Fonts, b gen.Band, p string, kind bandKind) (*band, erro
 	width := m.pageW - m.left - m.right
 	for i, e := range b.Elements {
 		ep := fmt.Sprintf("%s/elements/%d", p, i)
-		el := element{pointer: ep, kind: e.Kind.Or(gen.ElementKindText), y: e.YMm * mm, w: e.WidthMm * mm, h: e.HeightMm * mm,
-			grow: e.Grow.Or(false), stretch: e.Stretch.Or(false)}
+		el := element{
+			pointer: ep, kind: e.Kind.Or(gen.ElementKindText), y: e.YMm * mm, w: e.WidthMm * mm, h: e.HeightMm * mm,
+			grow: e.Grow.Or(false), stretch: e.Stretch.Or(false),
+		}
 		el.x = e.XMm * mm
 		if m.rtl {
 			el.x = width - el.x - el.w
@@ -299,6 +300,7 @@ func (m *model) band(f *Fonts, b gen.Band, p string, kind bandKind) (*band, erro
 			el.parts = append(el.parts, x)
 		}
 		switch el.kind {
+		case gen.ElementKindRect, gen.ElementKindLine:
 		case gen.ElementKindImage:
 			if len(el.parts) != 1 || el.parts[0].total != nil || el.parts[0].page != "" {
 				return nil, invalid(ep+"/value", "an image takes one part: a field of an image column or the text naming one of images")
@@ -400,6 +402,7 @@ func (m *model) total(t gen.Total, ptr string, kind bandKind, _ int) (*total, er
 		out.field = c
 	}
 	switch t.Scope.Or(gen.TotalScopeReport) {
+	case gen.TotalScopeReport:
 	case gen.TotalScopeGroup:
 		out.scope = scopeGroup
 		if !t.Group.Set {
@@ -429,7 +432,7 @@ func (m *model) total(t gen.Total, ptr string, kind bandKind, _ int) (*total, er
 
 // known reports whether a total's value is final, or wanted as it stands (running), where a band of the kind is
 // laid out. A group's total is final in the group's own footer and in footers of groups inside it after it;
-// the report's in the summary; the page's in the page footer.
+// the report's in the summary; the page's in the page footer. (contract/openapi.yaml)
 func (m *model) known(t *total, kind bandKind) bool {
 	if t.running {
 		return true
@@ -439,12 +442,13 @@ func (m *model) known(t *total, kind bandKind) bool {
 		return kind.summary
 	case scopeGroup:
 		return kind.footer && kind.level == t.group
+	case scopePage:
 	}
 	return false
 }
 
 // deferred reports whether the element's text is known only after its band is laid out: the page count, or a
-// total not yet final (a page header's page total is final at the end of the page, whose footer is laid out then).
+// total not yet final (a page header's page total is final at the end of the page, whose footer is laid out then). (contract/openapi.yaml)
 func (e element) deferred(m *model, kind bandKind) bool {
 	for _, p := range e.parts {
 		if p.page == gen.PartPageCount {

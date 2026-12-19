@@ -11,8 +11,8 @@ import (
 	"github.com/ZhijieGears/report/typeset"
 )
 
-// FontFiles are the raw files of gear.yaml with the bundled fonts, in the order a character a font lacks falls back
-// through them: Liberation's Latin, Greek and Cyrillic first, then the Noto fonts of other scripts.
+// FontFiles are the raw files of gear.yaml data with the bundled fonts, in the order a character a font lacks falls back
+// through them: Liberation's Latin, Greek and Cyrillic first, then the Noto fonts of other scripts. (./gear.yaml)
 var FontFiles = []string{"liberation", "noto-sans-sc", "noto-sans-arabic", "noto-sans-hebrew", "noto-sans-thai", "noto-sans-devanagari"}
 
 // FontTar reads the fonts of one raw file: an uncompressed ustar archive (IEEE Std 1003.1 (2017), pax, ustar
@@ -45,7 +45,7 @@ func FontTar(b []byte) ([]*typeset.Font, error) {
 }
 
 // fixFamily gives the fonts of a raw file the family the contract names. noto-sans-sc is the weight 400 instance
-// of a variable font, whose name table keeps the default instance's family, "Noto Sans SC Thin" (data/recipes.go).
+// of a variable font, whose name table keeps the default instance's family, "Noto Sans SC Thin" (data/recipes.go). (contract/openapi.yaml)
 func fixFamily(file string, fs []*typeset.Font) {
 	if file == "noto-sans-sc" {
 		for _, f := range fs {
@@ -54,13 +54,12 @@ func fixFamily(file string, fs []*typeset.Font) {
 	}
 }
 
-// Fonts is the typesetter over all bundled fonts.
 type Fonts struct {
 	TS *typeset.Typesetter
 }
 
 // NewFonts orders the fonts of the raw files (in FontFiles order) into one collection: within a file, regular
-// before bold and upright before italic, so the first match of a style is the plain face.
+// before bold and upright before italic, so the first match of a style is the plain face. (CSS Fonts Level 4 section 5.2 orders a fallback by style likewise)
 func NewFonts(files [][]*typeset.Font) *Fonts {
 	var all []*typeset.Font
 	for i, fs := range files {
@@ -77,7 +76,7 @@ func NewFonts(files [][]*typeset.Font) *Fonts {
 	return &Fonts{TS: typeset.New(typeset.NewCollection(all...))}
 }
 
-// sansFirst sorts Liberation Sans before Serif and Mono, so fallback text in Latin takes the sans-serif face.
+// sansFirst sorts Liberation Sans before Serif and Mono, so fallback text in Latin takes the sans-serif face. (contract/openapi.yaml)
 func sansFirst(family string) string {
 	if family == "Liberation Sans" {
 		return ""

@@ -17,23 +17,21 @@ import (
 )
 
 // Barcoder encodes barcodes: the barcode Gear's encodeLinear and encodeMatrix. ok is false for a value the
-// symbology cannot encode.
+// symbology cannot encode. (github.com/ZhijieGears/barcode contract/openapi.yaml)
 type Barcoder interface {
 	Linear(ctx context.Context, symbology, value string) (modules string, text string, quiet [2]int, ok bool, err error)
 	Matrix(ctx context.Context, symbology, value string) (rows []string, quiet int, ok bool, err error)
 }
 
-// Env is what the operations use besides the request: the fonts and the Gears they call.
 type Env struct {
 	Fonts   *Fonts
 	Barcode Barcoder
 	Dates   DateFormatter
 }
 
-// drawable draws something at the top left corner (x, top) of its block, in PDF coordinates.
+// drawable draws something at the top left corner (x, top) of its block, in PDF coordinates. (ISO 32000-1 8.3.2.3: y up)
 type drawable func(c *pdf.Content, x, top float64)
 
-// block is a laid out band instance, ready to place on a page.
 type block struct {
 	height  float64
 	draws   []drawable
@@ -41,7 +39,7 @@ type block struct {
 	newPage bool
 	detail  row
 	// repeat >= 0 makes the block the header repeated at the top of following pages for that nesting level, until
-	// a block with end at that level or above is placed.
+	// a block with end at that level or above is placed. (contract/openapi.yaml)
 	repeat, end int
 }
 
@@ -51,7 +49,7 @@ func (b *block) draw(c *pdf.Content, x, top float64) {
 	}
 }
 
-// warnings collects the report's warnings, each code once with its details.
+// warnings collects the report's warnings, each code once with its details. (contract/openapi.yaml)
 type warnings struct {
 	order   []string
 	details map[string][]string
@@ -96,7 +94,6 @@ func (w *warnings) list() []gen.Warning {
 	return out
 }
 
-// eval is where a band is laid out: its row and the accumulators its totals read.
 type eval struct {
 	kind    bandKind
 	row     row
@@ -108,7 +105,6 @@ type eval struct {
 	counted bool
 }
 
-// layouter lays out bands into blocks.
 type layouter struct {
 	ctx      context.Context
 	env      Env
@@ -120,7 +116,7 @@ type layouter struct {
 	deferred *deferrals
 }
 
-// deferrals are the texts drawn into forms when their values become known.
+// deferrals are the texts drawn into forms when their values become known. (ISO 32000-1 8.10)
 type deferrals struct {
 	end    []func() error
 	page   []func() error
@@ -151,6 +147,7 @@ func (l *layouter) partText(e element, p part, ev eval) (string, error) {
 	case p.total != nil:
 		a := ev.report
 		switch p.total.scope {
+		case scopeReport:
 		case scopeGroup:
 			a = ev.groups[p.total.group]
 		case scopePage:
@@ -170,7 +167,7 @@ func (l *layouter) partText(e element, p part, ev eval) (string, error) {
 }
 
 // layoutBand lays out one instance of a band. Text elements whose values are known later are drawn as forms, to
-// be defined when the values are known (see defer).
+// be defined when the values are known (see defer). (contract/openapi.yaml)
 func (l *layouter) layoutBand(b *band, ev eval) (*block, error) {
 	out := &block{repeat: -1, end: -1}
 	type placed struct {
@@ -276,7 +273,7 @@ func (l *layouter) layoutBand(b *band, ev eval) (*block, error) {
 }
 
 // later files a deferred text by when its values are final: the page count and the report's totals at the end of
-// the report; a group's totals at the end of the outermost such group's instance; the page's at the end of the page.
+// the report; a group's totals at the end of the outermost such group's instance; the page's at the end of the page. (contract/openapi.yaml)
 func (l *layouter) later(e element, ev eval, f func() error) {
 	g := -1
 	for _, p := range e.parts {
@@ -297,7 +294,6 @@ func (l *layouter) later(e element, ev eval, f func() error) {
 	l.deferred.page = append(l.deferred.page, f)
 }
 
-// lines lays out an element's text in its box's width less padding; need is the height the lines take.
 func (l *layouter) lines(e element, s string, _ float64) ([]typeset.Line, float64) {
 	st := e.style
 	t := l.env.Fonts.TS.Layout(s, typeset.Style{Font: st.font, Size: st.size, Language: l.m.locale}, st.dir, e.w-2*st.padding)
@@ -312,7 +308,7 @@ func (l *layouter) overflows(e element, lines []typeset.Line, h float64) bool {
 	return float64(len(lines))*e.style.lineHeight()+2*e.style.padding > h+0.01
 }
 
-// box draws an element's background and border.
+// box draws an element's background and border. (contract/openapi.yaml)
 func (l *layouter) box(c *pdf.Content, e element, x, top, h float64) {
 	st := e.style
 	if st.background != nil {
@@ -400,7 +396,7 @@ func (l *layouter) drawText(c *pdf.Content, e element, lines []typeset.Line, x, 
 }
 
 // image draws an image element: the image of an image column's cell, or of images by name, scaled to fit its box
-// and centred.
+// and centred. (contract/openapi.yaml)
 func (l *layouter) image(e element, ev eval) (func(c *pdf.Content, x, top, h float64), error) {
 	p := e.parts[0]
 	var data []byte
@@ -432,7 +428,7 @@ func (l *layouter) image(e element, ev eval) (func(c *pdf.Content, x, top, h flo
 }
 
 // barcode draws a barcode element filling its box: a linear code's modules across the width, its text below
-// when human readable; a matrix code's modules square, as large as fits, centred. Quiet zones are left blank.
+// when human readable; a matrix code's modules square, as large as fits, centred. Quiet zones are left blank. (contract/openapi.yaml)
 func (l *layouter) barcode(e element, ev eval, h float64) (func(c *pdf.Content, x, top float64), error) {
 	value, err := l.text(e, ev)
 	if err != nil || value == "" {
@@ -510,7 +506,7 @@ func (l *layouter) barcode(e element, ev eval, h float64) (func(c *pdf.Content, 
 }
 
 // avgDecimals is how many decimals an average is computed to: the format's (two by default), two more for a
-// percentage, which is the value times 100.
+// percentage, which is the value times 100. (contract/openapi.yaml)
 func avgDecimals(e element) int {
 	d := 2
 	if e.hasFormat && e.format.Decimals.Set {

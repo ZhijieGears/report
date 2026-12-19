@@ -22,7 +22,7 @@ import (
 var Manifest []byte
 
 type Gear struct {
-	// set holds the mapped raw files the fonts read in place: gearkit unmaps them when the set is unreachable.
+	// set holds the mapped raw files the fonts read in place: gearkit unmaps them when the set is unreachable. (github.com/ZhijieGears/gearkit/go v0.6.0 and later)
 	set      *datapack.Set
 	fonts    func() (*ops.Fonts, error)
 	barcode  func() (*barcode.Gear, error)
@@ -139,7 +139,7 @@ func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {
 	}}
 }
 
-// barcoder encodes through the barcode Gear in process.
+// barcoder encodes through the barcode Gear in process. (launchpad gears/README.md section 2.2)
 type barcoder struct{ g *Gear }
 
 func (b barcoder) Linear(ctx context.Context, symbology, value string) (string, string, [2]int, bool, error) {
@@ -174,7 +174,7 @@ func (b barcoder) Matrix(ctx context.Context, symbology, value string) ([]string
 	return r.Modules, r.QuietZone.Value, true, nil
 }
 
-// dates formats through the calendar Gear in process.
+// dates formats through the calendar Gear in process. (launchpad gears/README.md section 2.2)
 type dates struct{ g *Gear }
 
 func (d dates) FormatDate(ctx context.Context, locale, format, value string) (string, error) {

@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// word is a word pdftotext reads back from a PDF, its box in points from the top left corner of the page.
+// word is a word pdftotext reads back from a PDF, its box in points from the top left corner of the page. (Poppler 26.01.0 pdftotext -bbox)
 type word struct {
 	Text                   string
 	XMin, YMin, XMax, YMax float64
@@ -64,7 +64,7 @@ func pdfWords(pdf []byte) ([][]word, error) {
 }
 
 // pdfLines groups each page's words into lines, words whose boxes' bottoms are within 1.5 pt, from the top, and
-// joins each line's words from the left with single spaces.
+// joins each line's words from the left with single spaces. (Poppler 26.01.0)
 func pdfLines(pdf []byte) ([][]string, error) {
 	pages, err := pdfWords(pdf)
 	if err != nil {
@@ -104,7 +104,7 @@ func compare(a, b float64) int {
 }
 
 // readBack replaces the PDF of a response with the lines of text read back from it (text: one array of lines per
-// page), which the cases compare.
+// page), which the cases compare. (launchpad gears/README.md section 2.4)
 func readBack(got map[string]any) error {
 	s, ok := got["pdf"].(string)
 	if !ok {

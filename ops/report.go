@@ -10,7 +10,7 @@ import (
 )
 
 // Rows gives the rows of a report one at a time; Peek looks ahead without taking (the report looks ahead no
-// further than its widows setting).
+// further than its widows setting). (contract/openapi.yaml)
 type Rows interface {
 	Next() ([]gen.NilString, bool)
 	Peek(k int) ([]gen.NilString, bool)
@@ -36,7 +36,6 @@ func (s *sliceRows) Peek(k int) ([]gen.NilString, bool) {
 	return s.rows[s.i+k], true
 }
 
-// RenderReport lays out a report as PDF.
 func RenderReport(ctx context.Context, env Env, req *gen.ReportRequest) (*gen.ReportResult, error) {
 	m, err := compile(env.Fonts, req)
 	if err != nil {
@@ -50,20 +49,20 @@ func RenderReport(ctx context.Context, env Env, req *gen.ReportRequest) (*gen.Re
 	return &gen.ReportResult{Pdf: buf.Bytes(), Pages: pages, Warnings: warns}, nil
 }
 
-// Model is a definition checked against its data's columns.
 type Model = *model
 
-// Compile checks a definition against its data's columns, for Render.
 func Compile(env Env, req *gen.ReportRequest) (Model, error) { return compile(env.Fonts, req) }
 
 // Render streams the rows through the report into w, holding at most a page of laid out bands and a few rows of
-// look-ahead; it gives the number of pages and the warnings.
+// look-ahead; it gives the number of pages and the warnings. (launchpad gears/README.md section 2.5 and ./README.md)
 func Render(ctx context.Context, env Env, m Model, rows Rows, w io.Writer) (int, []gen.Warning, error) {
 	doc := pdf.New(w, "report")
 	warn := &warnings{}
 	defs := &deferrals{groups: make([][]func() error, len(m.groups))}
-	l := &layouter{ctx: ctx, env: env, m: m, doc: doc, warn: warn, deferred: defs,
-		f: &formatter{ctx: ctx, m: m, dates: env.Dates, cache: map[[2]string]string{}}}
+	l := &layouter{
+		ctx: ctx, env: env, m: m, doc: doc, warn: warn, deferred: defs,
+		f: &formatter{ctx: ctx, m: m, dates: env.Dates, cache: map[[2]string]string{}},
+	}
 	s := &stream{l: l, m: m, rows: rows, report: newAcc(len(m.columns)), groups: make([]*acc, len(m.groups))}
 	l.maxBand = m.pageH - m.top - m.bottom
 	for _, b := range []*band{m.pageHead, m.colHead, m.pageFoot} {
@@ -107,16 +106,14 @@ func Render(ctx context.Context, env Env, m Model, rows Rows, w io.Writer) (int,
 	return doc.Pages(), warn.list(), nil
 }
 
-// stream walks the rows: group breaks, totals and the bands of each row.
 type stream struct {
-	l      *layouter
-	m      *model
-	p      *paginator
-	rows   Rows
-	report *acc
-	groups []*acc
-	n      int
-	// together counts the open groups that keep together; inGroup the detail rows of the innermost open group.
+	l        *layouter
+	m        *model
+	p        *paginator
+	rows     Rows
+	report   *acc
+	groups   []*acc
+	n        int
 	together int
 	inGroup  int
 }
@@ -134,7 +131,7 @@ func (s *stream) checkTime() error {
 	return nil
 }
 
-// sameGroups reports whether two rows are in the same instance of group level and every group outside it.
+// sameGroups reports whether two rows are in the same instance of group level and every group outside it. (contract/openapi.yaml)
 func (s *stream) sameGroups(a, b row, level int) bool {
 	for g := 0; g <= level; g++ {
 		f := s.m.groups[g].field
@@ -233,7 +230,7 @@ func (s *stream) openGroup(g int, first row) error {
 }
 
 // closeGroups closes the groups from the innermost out to level: each footer laid out with the group's last row,
-// kept with the footers that follow it, then the forms waiting for the group's totals defined.
+// kept with the footers that follow it, then the forms waiting for the group's totals defined. (contract/openapi.yaml)
 func (s *stream) closeGroups(level int, last row) error {
 	m := s.m
 	for g := len(m.groups) - 1; g >= level; g-- {
@@ -247,7 +244,7 @@ func (s *stream) closeGroups(level int, last row) error {
 			}
 			b.end = g
 		}
-		b.keep = s.together > 0 && !(gr.keepTogether && s.together == 1)
+		b.keep = s.together > 0 && (!gr.keepTogether || s.together != 1)
 		if g > level && m.groups[g-1].footer != nil {
 			b.keep = true
 		}
@@ -269,7 +266,7 @@ func (s *stream) closeGroups(level int, last row) error {
 
 // detail lays out a row's detail band: kept with the group header while fewer than orphans rows of the group are
 // placed, kept with the rows after it when fewer than widows rows of the group follow, and the last row with its
-// group's footer.
+// group's footer. (contract/openapi.yaml)
 func (s *stream) detail(r row) error {
 	m := s.m
 	idx := s.inGroup

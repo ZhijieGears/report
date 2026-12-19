@@ -19,12 +19,11 @@ import (
 	"github.com/ZhijieGears/report/typeset"
 )
 
-// Ref is an indirect object number.
+// Ref is an indirect object number. (ISO 32000-1 7.3.10)
 type Ref int
 
 func (r Ref) String() string { return strconv.Itoa(int(r)) + " 0 R" }
 
-// Doc is a PDF being written.
 type Doc struct {
 	out     *bufio.Writer
 	sum     hash.Hash
@@ -32,11 +31,11 @@ type Doc struct {
 	offsets []int64
 	err     error
 
-	pages    Ref
-	kids     []Ref
-	fonts    map[*typeset.Font]*font
-	fontList []*font
-	images   map[[32]byte]*Image
+	pages     Ref
+	kids      []Ref
+	fonts     map[*typeset.Font]*font
+	fontList  []*font
+	images    map[[32]byte]*Image
 	undefined int
 	producer  string
 }
@@ -68,7 +67,6 @@ func (d *Doc) writeBytes(b []byte) {
 	d.n += int64(len(b))
 }
 
-// Reserve allocates an object number to be written later.
 func (d *Doc) Reserve() Ref {
 	d.offsets = append(d.offsets, -1)
 	return Ref(len(d.offsets))
@@ -79,7 +77,7 @@ func (d *Doc) begin(r Ref) {
 	d.write(strconv.Itoa(int(r)) + " 0 obj\n")
 }
 
-// Object writes an indirect object.
+// Object writes an indirect object. (ISO 32000-1 7.3.10)
 func (d *Doc) Object(r Ref, body string) {
 	d.begin(r)
 	d.write(body)
@@ -151,10 +149,8 @@ func (d *Doc) Close() error {
 	return d.out.Flush()
 }
 
-// Err is the first write error, if any.
 func (d *Doc) Err() error { return d.err }
 
-// Pages is the number of pages finished so far.
 func (d *Doc) Pages() int { return len(d.kids) }
 
 // textString writes a text string (ISO 32000-1 7.9.2.2): PDFDocEncoding's ASCII part as a literal string, anything
@@ -208,7 +204,7 @@ func (d *Doc) newContent() *Content {
 
 func (c *Content) op(s string) { c.buf.WriteString(s); c.buf.WriteByte('\n') }
 
-// Color is an RGB colour with components from 0 to 255.
+// Color is an RGB colour with components from 0 to 255. (ISO 32000-1 8.6.4.3, DeviceRGB)
 type Color [3]uint8
 
 func (k Color) pdf() string {
@@ -229,13 +225,13 @@ func (c *Content) setStroke(k Color, width float64) {
 	}
 }
 
-// Rect fills a rectangle (PDF coordinates: origin bottom left, y up, points).
+// Rect fills a rectangle (PDF coordinates: origin bottom left, y up, points). (ISO 32000-1 8.3.2.3, default user space)
 func (c *Content) Rect(x, y, w, h float64, k Color) {
 	c.setFill(k)
 	c.op(Num(x) + " " + Num(y) + " " + Num(w) + " " + Num(h) + " re f")
 }
 
-// StrokeRect draws a rectangle's outline; Line a straight line.
+// StrokeRect draws a rectangle's outline; Line a straight line. (ISO 32000-1 8.5.3)
 func (c *Content) StrokeRect(x, y, w, h, width float64, k Color) {
 	c.setStroke(k, width)
 	c.op(Num(x) + " " + Num(y) + " " + Num(w) + " " + Num(h) + " re S")
@@ -246,7 +242,7 @@ func (c *Content) Line(x1, y1, x2, y2, width float64, k Color) {
 	c.op(Num(x1) + " " + Num(y1) + " m " + Num(x2) + " " + Num(y2) + " l S")
 }
 
-// Clip intersects the clipping path with a rectangle until the matching Restore; Save and Restore bracket it.
+// Clip intersects the clipping path with a rectangle until the matching Restore; Save and Restore bracket it. (ISO 32000-1 8.5.4)
 func (c *Content) Save()    { c.op("q"); c.fill, c.stroke = "", "" }
 func (c *Content) Restore() { c.op("Q"); c.fill, c.stroke = "", "" }
 func (c *Content) Clip(x, y, w, h float64) {
@@ -308,7 +304,7 @@ func (c *Content) Text(line typeset.Line, x, y, size float64, k Color) {
 	c.op("ET")
 }
 
-// Draw places a form or image XObject: a form at x, y (its bounding box's origin), an image scaled to w by h.
+// Draw places a form or image XObject: a form at x, y (its bounding box's origin), an image scaled to w by h. (ISO 32000-1 8.8, Do)
 func (c *Content) Draw(x XObject, px, py, w, h float64) {
 	name := x.name()
 	c.xobj[x.ref()] = name
@@ -350,16 +346,14 @@ func (c *Content) resources() string {
 	return b.String()
 }
 
-// Page is a page being drawn; Finish writes it out.
 type Page struct {
 	*Content
 	w, h float64
 }
 
-// NewPage starts a page of w by h points.
 func (d *Doc) NewPage(w, h float64) *Page { return &Page{Content: d.newContent(), w: w, h: h} }
 
-// Finish writes the page's content stream and page object.
+// Finish writes the page's content stream and page object. (ISO 32000-1 7.7.3.3)
 func (p *Page) Finish() {
 	d := p.d
 	content, page := d.Reserve(), d.Reserve()
@@ -368,7 +362,6 @@ func (p *Page) Finish() {
 	d.kids = append(d.kids, page)
 }
 
-// XObject is a form or an image.
 type XObject interface {
 	ref() Ref
 	name() string
@@ -387,13 +380,11 @@ func (f *Form) name() string  { return "X" + strconv.Itoa(int(f.r)) }
 func (i *Image) ref() Ref     { return i.r }
 func (i *Image) name() string { return "I" + strconv.Itoa(int(i.r)) }
 
-// NewForm reserves a form of w by h points.
 func (d *Doc) NewForm(w, h float64) *Form {
 	d.undefined++
 	return &Form{Content: d.newContent(), r: d.Reserve(), w: w, h: h}
 }
 
-// Define writes the form with what was drawn on it.
 func (f *Form) Define() {
 	f.d.Stream(f.r, "/Type/XObject/Subtype/Form/BBox[0 0 "+Num(f.w)+" "+Num(f.h)+"]/Resources "+f.resources(), f.buf.Bytes(), true)
 	if !f.done {

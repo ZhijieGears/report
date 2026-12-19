@@ -89,7 +89,7 @@ func paths(t *testing.T) map[string]string {
 	return out
 }
 
-// Each operation renders one document per request: the case's request is the whole request.
+// Each operation renders one document per request: the case's request is the whole request. (contract/openapi.yaml)
 var batch = map[string]struct {
 	field string
 	item  []string

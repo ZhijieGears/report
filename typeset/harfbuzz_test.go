@@ -14,7 +14,7 @@ import (
 // Unicode's text-rendering-tests (Apache-2.0, with Noto fonts under the OFL) that test GSUB, GPOS, kern, cmap and
 // Indic and Balinese shaping. Left out: variable fonts (GPOS-5: reports set static fonts) and the files HarfBuzz
 // itself disables (DISABLED there: rounding, non-Unicode cmaps). Each line is font;options;characters;expected
-// glyphs, as hb-shape writes them: names or indices, absolute positions @x,y when not zero.
+// glyphs, as hb-shape writes them: names or indices, absolute positions @x,y when not zero. Selected from go-text/typesetting-utils v0.0.0-20260419141703-4ffe8874dabc (harfbuzz/harfbuzz_reference).
 func TestHarfBuzzSuites(t *testing.T) {
 	ts := New(NewCollection())
 	files, _ := filepath.Glob(filepath.Join("testdata", "harfbuzz", "*", "tests", "*.tests"))
@@ -65,7 +65,6 @@ func TestHarfBuzzSuites(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s:%d: %v", path, line, err)
 			}
-			// "*" expects any result: the line tests that shaping ends (HarfBuzz test/shape/data, GSUB-3).
 			if got := serialize(font, glyphs, names, positions); got != parts[3] && parts[3] != "*" {
 				t.Errorf("%s:%d: got %s, want %s", path, line, got, parts[3])
 			}
@@ -77,7 +76,7 @@ func TestHarfBuzzSuites(t *testing.T) {
 }
 
 // options reads hb-shape's options: --features, --font-size (the scale), --remove-default-ignorables, and whether
-// glyphs are written by name and with positions.
+// glyphs are written by name and with positions. (as go-text/typesetting v0.3.5 harfbuzz/harfbuzz_shape_input_test.go reads them)
 func options(s string) (ShapeOptions, bool, bool) {
 	o := ShapeOptions{}
 	names, positions := true, true
@@ -85,9 +84,7 @@ func options(s string) (ShapeOptions, bool, bool) {
 		k, v, _ := strings.Cut(f, "=")
 		switch k {
 		case "--features":
-			for _, ft := range strings.Split(strings.Trim(v, `"`), ",") {
-				o.Features = append(o.Features, ft)
-			}
+			o.Features = append(o.Features, strings.Split(strings.Trim(v, `"`), ",")...)
 		case "--font-size":
 			o.Scale, _ = strconv.Atoi(v)
 		case "--remove-default-ignorables":
@@ -102,7 +99,7 @@ func options(s string) (ShapeOptions, bool, bool) {
 }
 
 // serialize writes glyphs as hb-shape does with --ned and --no-clusters: absolute positions (pen plus offset)
-// after @ unless both are 0.
+// after @ unless both are 0. (as go-text/typesetting v0.3.5 harfbuzz/harfbuzz_shape_test.go writes them)
 func serialize(f *Font, glyphs []ShapedGlyph, names, positions bool) string {
 	var b strings.Builder
 	b.WriteString("[")
@@ -114,7 +111,7 @@ func serialize(f *Font, glyphs []ShapedGlyph, names, positions bool) string {
 		if name := f.GlyphName(g.ID); names && name != "" {
 			b.WriteString(name)
 		} else if names {
-			// hb-shape names a glyph the font gives no name gid<index>.
+			// hb-shape names a glyph the font gives no name gid<index>. (go-text/typesetting v0.3.5 harfbuzz/harfbuzz_shape_test.go)
 			b.WriteString("gid" + strconv.Itoa(int(g.ID)))
 		} else {
 			b.WriteString(strconv.Itoa(int(g.ID)))

@@ -147,7 +147,7 @@ func buildNotoSansSC(in map[string]string, out string) error {
 	if err != nil {
 		return err
 	}
-	// The font first, then its licence, with the zero type flag: the archive the pdf Gear publishes.
+	// The font first, then its licence, with the zero type flag: the archive the pdf Gear publishes. (github.com/ZhijieGears/pdf data/fonts.go at its v0.2.0)
 	var t bytes.Buffer
 	w := tar.NewWriter(&t)
 	for _, e := range []struct {

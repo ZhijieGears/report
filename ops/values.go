@@ -3,8 +3,7 @@ package ops
 import (
 	"context"
 	"fmt"
-	"regexp"
-	"sync"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -14,12 +13,12 @@ import (
 	"github.com/ZhijieGears/report/internal/numfmt"
 )
 
-// DateFormatter writes dates by a locale's format or an LDML pattern: the calendar Gear's formatDateText.
+// DateFormatter writes dates by a locale's format or an LDML pattern: the calendar Gear's formatDateText. (github.com/ZhijieGears/calendar contract/openapi.yaml)
 type DateFormatter interface {
 	FormatDate(ctx context.Context, locale, format, value string) (string, error)
 }
 
-// row is one row of data, its cells as given (absent cells are empty).
+// row is one row of data, its cells as given (absent cells are empty). (contract/openapi.yaml)
 type row []gen.NilString
 
 func (r row) cell(i int) (string, bool) {
@@ -29,13 +28,44 @@ func (r row) cell(i int) (string, bool) {
 	return r[i].Value, r[i].Value != ""
 }
 
-var (
-	numberSyntax = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^[+-]?(\d+(\.\d*)?|\.\d+)$`) })
-	dateSyntax   = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`) })
-	timeSyntax   = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$`)
-	})
-)
+// isDecimal reports a decimal number as Column.type number takes it: an optional sign, digits with an optional full
+// stop and digits, at most 38 digits (contract/openapi.yaml).
+func isDecimal(v string) bool {
+	if s := strings.TrimPrefix(v, "+"); s != v {
+		v = s
+	} else {
+		v = strings.TrimPrefix(v, "-")
+	}
+	digits, dots := 0, 0
+	for _, c := range v {
+		switch {
+		case c >= '0' && c <= '9':
+			digits++
+		case c == '.':
+			dots++
+		default:
+			return false
+		}
+	}
+	return digits > 0 && digits <= 38 && dots <= 1
+}
+
+// shaped reports whether v has the shape of the layout, a digit where it has 9 and the same character elsewhere.
+func shaped(v, layout string) bool {
+	if len(v) != len(layout) {
+		return false
+	}
+	for i := range len(v) {
+		if layout[i] == '9' {
+			if v[i] < '0' || v[i] > '9' {
+				return false
+			}
+		} else if v[i] != layout[i] {
+			return false
+		}
+	}
+	return true
+}
 
 // checkRow checks each cell against its column's type (contract/openapi.yaml, Column).
 func checkRow(m *model, r row, n int) error {
@@ -56,17 +86,18 @@ func checkRow(m *model, r row, n int) error {
 				bad = "not UTF-8"
 			}
 		case gen.ColumnTypeNumber:
-			if !numberSyntax().MatchString(v) || len(v) > 40 {
+			if !isDecimal(v) {
 				bad = "not a decimal number"
 			}
 		case gen.ColumnTypeDate:
-			if !dateSyntax().MatchString(v) || !validTime("2006-01-02", v) {
+			if !shaped(v, "9999-99-99") || !validTime("2006-01-02", v) {
 				bad = "not a date YYYY-MM-DD"
 			}
 		case gen.ColumnTypeDatetime:
-			if !timeSyntax().MatchString(v) || (!validTime("2006-01-02T15:04", v) && !validTime("2006-01-02T15:04:05", v)) {
+			if !(shaped(v, "9999-99-99T99:99") && validTime("2006-01-02T15:04", v)) && !(shaped(v, "9999-99-99T99:99:99") && validTime("2006-01-02T15:04:05", v)) {
 				bad = "not a date and time YYYY-MM-DDThh:mm[:ss]"
 			}
+		case gen.ColumnTypeImage:
 		}
 		if bad != "" {
 			return &RequestError{Code: CodeInvalidData, Detail: fmt.Sprintf("/data/rows/%d/%d: column %q: %s", n, i, c.name, bad)}
@@ -80,8 +111,6 @@ func validTime(layout, v string) bool {
 	return err == nil
 }
 
-// acc accumulates the rows of one scope instance for every field: the row count, and per field the count, sum,
-// minimum and maximum of its non-empty values.
 type acc struct {
 	rows   int
 	fields []fieldAcc
@@ -125,14 +154,14 @@ func (f *fieldAcc) add(typ gen.ColumnType, v string) {
 		if f.n == 0 || v > f.max {
 			f.max = v
 		}
-	default:
+	case gen.ColumnTypeText, gen.ColumnTypeImage:
 		return
 	}
 	f.n++
 }
 
 // value is what a total comes to: a number (the sum, count or average) or, for min and max, the cell as written;
-// false when there are no values.
+// false when there are no values. (contract/openapi.yaml)
 func (a *acc) value(t *total, decimals int) (string, bool) {
 	if t.field < 0 {
 		return valueOf(t.fn, a.rows, nil, decimals)
@@ -141,13 +170,12 @@ func (a *acc) value(t *total, decimals int) (string, bool) {
 }
 
 func valueOf(fn gen.TotalFn, rows int, f *fieldAcc, decimals int) (string, bool) {
-	if fn == gen.TotalFnCount {
+	switch fn {
+	case gen.TotalFnCount:
 		if f == nil {
 			return fmt.Sprint(rows), true
 		}
 		return fmt.Sprint(f.n), true
-	}
-	switch fn {
 	case gen.TotalFnSum:
 		// A sum keeps the most decimals its values were written with (shopspring/decimal v1.6.0 Add keeps the
 		// smaller exponent), so 12.50 + 25.00 is 37.50.
@@ -165,7 +193,6 @@ func valueOf(fn gen.TotalFn, rows int, f *fieldAcc, decimals int) (string, bool)
 	return "", false
 }
 
-// formatter writes values as the definition's formats say.
 type formatter struct {
 	ctx   context.Context
 	m     *model
@@ -173,7 +200,7 @@ type formatter struct {
 	cache map[[2]string]string
 }
 
-// typeOf is the type a part's value has: a field's column type, a count's number, min and max their field's.
+// typeOf is the type a part's value has: a field's column type, a count's number, min and max their field's. (contract/openapi.yaml)
 func (m *model) typeOf(p part) gen.ColumnType {
 	switch {
 	case p.field >= 0:
@@ -189,7 +216,7 @@ func (m *model) typeOf(p part) gen.ColumnType {
 }
 
 // format writes a value of a type by the element's format; numbers default to the number style with their own
-// decimals, dates to the locale's medium date (and time) format.
+// decimals, dates to the locale's medium date (and time) format. (contract/openapi.yaml)
 func (f *formatter) format(v string, typ gen.ColumnType, e element) (string, error) {
 	if v == "" {
 		return "", nil
@@ -206,7 +233,7 @@ func (f *formatter) format(v string, typ gen.ColumnType, e element) (string, err
 			st = gen.FormatStyleDate
 		case gen.ColumnTypeDatetime:
 			st = gen.FormatStyleDatetime
-		default:
+		case gen.ColumnTypeText, gen.ColumnTypeImage:
 			st = gen.FormatStylePlain
 		}
 	}
@@ -216,10 +243,10 @@ func (f *formatter) format(v string, typ gen.ColumnType, e element) (string, err
 			return "", invalid(e.pointer+"/format/style", "%s formats numbers; the value is %s", st, typ)
 		}
 		o := numfmt.Options{Decimals: e.format.Decimals.Or(-1), Grouping: !e.hasFormat || e.format.Grouping.Or(true)}
-		switch st {
-		case gen.FormatStylePercent:
+		if st == gen.FormatStylePercent {
 			o.Style = numfmt.Percent
-		case gen.FormatStyleCurrency:
+		}
+		if st == gen.FormatStyleCurrency {
 			o.Style = numfmt.Currency
 			if !e.format.Currency.Set {
 				return "", invalid(e.pointer+"/format/currency", "currency format needs a currency")
@@ -258,6 +285,7 @@ func (f *formatter) format(v string, typ gen.ColumnType, e element) (string, err
 		}
 		f.cache[key] = s
 		return s, nil
+	case gen.FormatStylePlain:
 	}
 	return v, nil
 }

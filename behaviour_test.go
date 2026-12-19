@@ -23,7 +23,7 @@ import (
 func init() {
 	rejected = []struct {
 		name, path string
-		body any
+		body       any
 	}{
 		{"no definition", "/report", map[string]any{"data": map[string]any{"columns": []any{map[string]any{"name": "a", "type": "text"}}, "rows": []any{}}}},
 		{"a colour that is not #RRGGBB", "/report", reportBody(map[string]any{"font": map[string]any{"color": "red"}}, nil)},
@@ -33,7 +33,6 @@ func init() {
 	}
 }
 
-// reportBody is a request with one text column a and the rows given.
 func reportBody(def map[string]any, rows []any) map[string]any {
 	if rows == nil {
 		rows = []any{}
@@ -45,9 +44,11 @@ func textEl(value ...any) map[string]any {
 	return map[string]any{"x_mm": 0, "y_mm": 0, "width_mm": 50, "height_mm": 6, "value": value}
 }
 
-func band(h float64, els ...any) map[string]any { return map[string]any{"height_mm": h, "elements": els} }
+func band(h float64, els ...any) map[string]any {
+	return map[string]any{"height_mm": h, "elements": els}
+}
 
-// The problems of a definition or data the Gear cannot use: never retryable, with the code and the place.
+// The problems of a definition or data the Gear cannot use: never retryable, with the code and the place. (contract/openapi.yaml)
 func TestProblems(t *testing.T) {
 	s := serverWith(t, dataDir(t), gearkit.Config{})
 	many := make([]any, ops.MaxPages+1)
@@ -84,7 +85,7 @@ func TestProblems(t *testing.T) {
 }
 
 // A report whose time budget (the Gear-Timeout header, milliseconds) runs out answers gear.timeout, which may
-// succeed later.
+// succeed later. (github.com/ZhijieGears/gearkit/go v0.10.0, errors)
 func TestDeadline(t *testing.T) {
 	s := serverWith(t, dataDir(t), gearkit.Config{})
 	rows := make([]any, 100000)
@@ -108,7 +109,7 @@ func TestDeadline(t *testing.T) {
 	}
 }
 
-// The same request gives the same bytes, from the same Gear and from another one.
+// The same request gives the same bytes, from the same Gear and from another one. (contract/openapi.yaml)
 func TestSameRequestSameBytes(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("tests", "cases", "renderReport.json"))
 	if err != nil {
@@ -135,8 +136,6 @@ func TestSameRequestSameBytes(t *testing.T) {
 	}
 }
 
-// genRows makes n rows on the fly, in groups of 50, so the test holds none of them; every 5000 rows it collects
-// garbage and records the live heap.
 type genRows struct {
 	n, i int
 	peak uint64
@@ -168,7 +167,7 @@ func (g *genRows) Peek(k int) ([]gen.NilString, bool) {
 }
 
 // A report streams: its live heap with 100000 rows (about 2400 pages) is no larger than with 20000, so memory does
-// not grow with the rows or pages; the PDF goes to the writer as each page is done.
+// not grow with the rows or pages; the PDF goes to the writer as each page is done. (launchpad gears/README.md section 2.5 and ./README.md)
 func TestBoundedMemory(t *testing.T) {
 	if testing.Short() {
 		t.Skip("renders 120000 rows")
@@ -219,7 +218,7 @@ type countingWriter struct{ n int }
 func (w *countingWriter) Write(b []byte) (int, error) { w.n += len(b); return len(b), nil }
 
 // Golden overprinting: every field's words read back inside its box moved by the calibration, in millimetres
-// from the top left corner, within 0.3 mm; a left-aligned field's first word starts at the box's left edge.
+// from the top left corner, within 0.3 mm; a left-aligned field's first word starts at the box's left edge. (contract/openapi.yaml)
 func TestOverprintPositionsInMillimetres(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("tests", "cases", "renderOverprint.json"))
 	if err != nil {

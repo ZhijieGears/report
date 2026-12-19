@@ -6,7 +6,7 @@ import (
 	"sync"
 	"unicode"
 
-		"github.com/go-text/typesetting/font"
+	"github.com/go-text/typesetting/font"
 	"github.com/go-text/typesetting/harfbuzz"
 	"github.com/go-text/typesetting/language"
 	"github.com/go-text/typesetting/segmenter"
@@ -15,7 +15,7 @@ import (
 )
 
 // Collection is the ordered set of fonts text is set in: a character the requested font lacks takes the first font
-// of the collection that has it, preferring one of the same boldness and slant.
+// of the collection that has it, preferring one of the same boldness and slant. (CSS Fonts Level 4 section 5.2 falls back in the same way)
 type Collection struct {
 	fonts []*Font
 }
@@ -48,12 +48,11 @@ func (c *Collection) Find(family string, bold, italic bool) *Font {
 	return best
 }
 
-// Covers reports whether some font of the collection has the character.
 func (c *Collection) Covers(r rune) bool {
 	return slices.ContainsFunc(c.fonts, func(f *Font) bool { return f.Has(r) })
 }
 
-// Direction is the base direction of a paragraph (UAX #9 P2, P3 for Auto: the first strong character decides).
+// Direction is the base direction of a paragraph (UAX #9 P2, P3 for Auto: the first strong character decides). (Unicode 17.0)
 type Direction int
 
 const (
@@ -63,7 +62,7 @@ const (
 )
 
 // Style is the font, size in points and language of a text. The language (BCP 47) selects the localized forms of
-// the font for shaping (OpenType language systems).
+// the font for shaping (OpenType language systems). (OpenType 1.9.1, the GSUB and GPOS language systems)
 type Style struct {
 	Font     *Font
 	Size     float64
@@ -72,8 +71,9 @@ type Style struct {
 
 // Ascent, Descent and LineHeight are the requested font's metrics at the size, in points: a line of the text is
 // LineHeight high with its baseline Ascent below its top, whichever fallback fonts the line uses, so lines are
-// evenly spaced.
+// evenly spaced. (OpenType 1.9.1, hhea; CSS 2.1 section 10.8.1 for the line box)
 func (s Style) Ascent() float64 { return float64(s.Font.ascent) * s.Size / float64(s.Font.upem) }
+
 func (s Style) Descent() float64 {
 	return float64(s.Font.descent) * s.Size / float64(s.Font.upem)
 }
@@ -100,19 +100,16 @@ type Line struct {
 	Width  float64
 	RTL    bool
 	// Text is the line's characters in logical order, trailing white space left out. Plain is true when the glyphs
-	// read back as that text in visual order: every cluster one glyph, nothing right-to-left.
+	// read back as that text in visual order: every cluster one glyph, nothing right-to-left. (ISO 32000-1 14.9.4 needs it for ActualText otherwise)
 	Text  string
 	Plain bool
 }
 
-// Text is a laid out text: its lines, and the characters no font of the collection has (shown as the .notdef glyph
-// of the requested font), each once in the order met.
 type Text struct {
 	Lines   []Line
 	Missing []rune
 }
 
-// Width is the width of the widest line.
 func (t Text) Width() float64 {
 	w := 0.0
 	for _, l := range t.Lines {
@@ -121,7 +118,6 @@ func (t Text) Width() float64 {
 	return w
 }
 
-// Typesetter lays out text in the fonts of a collection. It is safe for concurrent use.
 type Typesetter struct {
 	col  *Collection
 	pool sync.Pool
@@ -136,7 +132,7 @@ func New(c *Collection) *Typesetter {
 func (t *Typesetter) Collection() *Collection { return t.col }
 
 // Layout sets text in the style: one paragraph per mandatory break (UAX #14 classes BK, CR, LF, NL), each broken
-// into lines no wider than width points where the text allows (width <= 0: no breaking but the mandatory ones).
+// into lines no wider than width points where the text allows (width <= 0: no breaking but the mandatory ones). (Unicode 17.0)
 func (t *Typesetter) Layout(text string, st Style, dir Direction, width float64) Text {
 	s := t.pool.Get().(*shaper) //nolint:forcetypeassert // the pool holds only shapers
 	defer t.pool.Put(s)
@@ -168,14 +164,12 @@ func (s *shaper) hb(f *Font) *harfbuzz.Font {
 	return h
 }
 
-// item is a run of characters with one bidi level, script and font, shaped as one: glyphs in visual order.
 type item struct {
 	start, end int
 	level      bidi.Level
 	glyphs     []shaped
 }
 
-// shaped is a glyph with the index in the paragraph of the first character of its cluster.
 type shaped struct {
 	Glyph
 	cluster int
@@ -210,7 +204,7 @@ func (s *shaper) layout(text string, st Style, dir Direction, width float64) Tex
 	return out
 }
 
-// Break is a line break opportunity of UAX #14: a line may end before text[At]; Mandatory after a hard line break.
+// Break is a line break opportunity of UAX #14: a line may end before text[At]; Mandatory after a hard line break. (Unicode 17.0)
 type Break struct {
 	At        int
 	Mandatory bool
@@ -234,7 +228,7 @@ func (s *shaper) lineBreaks(text []rune) []Break {
 	return out
 }
 
-// isBreakClass reports the characters of UAX #14 classes BK, CR, LF and NL.
+// isBreakClass reports the characters of UAX #14 classes BK, CR, LF and NL. (Unicode 17.0)
 func isBreakClass(r rune) bool {
 	switch r {
 	case '\n', '\r', '\v', '\f', 0x85, 0x2028, 0x2029:
@@ -244,18 +238,19 @@ func isBreakClass(r rune) bool {
 }
 
 // baseLevel is the paragraph embedding level (UAX #9 P2, P3): the first character of class L, R or AL outside
-// isolates decides; none gives the default.
+// isolates decides; none gives the default. (Unicode 17.0)
 func baseLevel(p []rune, dir Direction) bidi.Direction {
 	switch dir {
 	case LTR:
 		return bidi.LeftToRight
 	case RTL:
 		return bidi.RightToLeft
+	case Auto:
 	}
 	depth := 0
 	for _, r := range p {
 		class, _ := bidi.LookupBidiClass(r)
-		switch class {
+		switch class { //nolint:exhaustive // rule P2 looks only at L, R, AL and isolates (UAX #9 for Unicode 17.0)
 		case bidi.BD_LRI, bidi.BD_RLI, bidi.BD_FSI:
 			depth++
 		case bidi.BD_PDI:
@@ -312,7 +307,6 @@ func (s *shaper) paragraph(p []rune, breaks []int, st Style, dir Direction, widt
 	return lines
 }
 
-// accumulate adds each glyph's advance to the first character of its cluster.
 func (s *shaper) accumulate(it item) {
 	for _, g := range it.glyphs {
 		s.adv[g.cluster] += g.Advance
@@ -321,7 +315,7 @@ func (s *shaper) accumulate(it item) {
 
 // fill gives the end of the line starting at start: the last break opportunity whose text, trailing white space
 // left out, fits in width; the first opportunity when none fits, cut at grapheme cluster boundaries (UAX #29) when
-// even that does not fit.
+// even that does not fit. (Unicode 17.0; trailing white space hangs, UAX #14 section 2)
 func (s *shaper) fill(start int, breaks []int, width float64) int {
 	w := 0.0
 	end := start
@@ -345,7 +339,6 @@ func (s *shaper) fill(start int, breaks []int, width float64) int {
 	return end
 }
 
-// visible is the width of p[from:to], whose advances add up to all, without its trailing white space.
 func (s *shaper) visible(from, to int, all float64) float64 {
 	for to > from && unicode.IsSpace(s.runes[to-1]) {
 		to--
@@ -374,7 +367,7 @@ func (s *shaper) cut(start, end int, width float64) int {
 }
 
 // itemize gives every character of the paragraph its script (UAX #24; Common and Inherited characters take the
-// script around them) and font.
+// script around them) and font. (Unicode 17.0)
 func (s *shaper) itemize(st Style, missing map[rune]bool, order *[]rune) {
 	p := s.runes
 	n := len(p)
@@ -424,7 +417,7 @@ func ignorable(r rune) bool {
 
 // pick chooses the font of a character: the previous character's font for white space, marks and other
 // characters without a script of their own when it has them (so a run does not change fonts at every space), else
-// the requested font, else the collection's first font with the same style, else its first font with it.
+// the requested font, else the collection's first font with the same style, else its first font with it. (CSS Fonts Level 4 section 5.2 orders style matching likewise)
 func (s *shaper) pick(r rune, want, prev *Font) *Font {
 	if prev != nil && (unicode.IsSpace(r) || unicode.In(r, unicode.Mn, unicode.Me, unicode.Mc) || ignorable(r) ||
 		language.LookupScript(r) == language.Common) && (prev.Has(r) || ignorable(r)) {
@@ -453,7 +446,7 @@ func (s *shaper) pick(r rune, want, prev *Font) *Font {
 
 // items shapes p[start:end] in runs of one level, script and font. whole is true when the range is the paragraph:
 // the shaper then sees the text around each run as context (HarfBuzz hb_buffer_add_utf32); a line is shaped alone,
-// so a word cut across lines takes its forms at the cut.
+// so a word cut across lines takes its forms at the cut. (go-text/typesetting v0.3.5 harfbuzz Buffer.AddRunes)
 func (s *shaper) items(start, end int, st Style, whole bool) []item {
 	var out []item
 	text := s.runes
@@ -478,7 +471,7 @@ func (s *shaper) items(start, end int, st Style, whole bool) []item {
 }
 
 // shape runs HarfBuzz's shaping over text[from:to] at the font's units per em, then scales the positions to
-// points; clusters are indices into the paragraph (off is where text starts in it).
+// points; clusters are indices into the paragraph (off is where text starts in it). (go-text/typesetting v0.3.5)
 func (s *shaper) shape(text []rune, from, to, off int, level bidi.Level, sc language.Script, f *Font, st Style) []shaped {
 	dir := LTR
 	if level%2 == 1 {
@@ -510,6 +503,7 @@ func (s *shaper) run(f *Font, text []rune, from, to int, dir Direction, sc langu
 		b.Props.Direction = harfbuzz.LeftToRight
 	case RTL:
 		b.Props.Direction = harfbuzz.RightToLeft
+	case Auto:
 	}
 	b.Props.Script = sc
 	b.Props.Language = lang
@@ -539,8 +533,6 @@ type ShapeOptions struct {
 	RemoveIgnorables bool
 }
 
-// ShapedGlyph is a glyph of a shaped run, in visual order: its index, the index in the text of the first
-// character of its cluster, and its advance and offset at the run's scale.
 type ShapedGlyph struct {
 	ID                 GID
 	Cluster            int
@@ -548,7 +540,6 @@ type ShapedGlyph struct {
 	XOffset, YOffset   int
 }
 
-// Shape shapes text in one font, as one run: what Layout does for each run of one font, script and direction.
 func (t *Typesetter) Shape(f *Font, text []rune, o ShapeOptions) ([]ShapedGlyph, error) {
 	var features []harfbuzz.Feature
 	for _, s := range o.Features {
@@ -579,7 +570,7 @@ func (t *Typesetter) Shape(f *Font, text []rune, o ShapeOptions) ([]ShapedGlyph,
 // line assembles a line from the items of p[start:end] in logical order: cluster texts, offsets, trailing white
 // space dropped (it hangs, and UAX #9 L1 puts it at the paragraph level, so it never shows), then the items
 // reordered for display (UAX #9 L2: from the highest level to the lowest odd one, every run at that level or higher
-// reversed).
+// reversed). (Unicode 17.0)
 func (s *shaper) line(items []item, start, end int, rtl bool) Line {
 	trim := end
 	for trim > start && unicode.IsSpace(s.runes[trim-1]) {
@@ -647,7 +638,7 @@ func reorder(items []item) {
 }
 
 // VisualOrder gives the order runs (or characters) of the given embedding levels are shown in, from the left
-// (UAX #9 L2: from the highest level to the lowest odd one, every sequence at that level or higher reversed).
+// (UAX #9 L2: from the highest level to the lowest odd one, every sequence at that level or higher reversed). (Unicode 17.0)
 func VisualOrder(levels []int) []int {
 	order := make([]int, len(levels))
 	for i := range order {
@@ -678,7 +669,7 @@ func VisualOrder(levels []int) []int {
 }
 
 // Levels resolves the embedding level of each character of one paragraph (UAX #9 up to L1, the paragraph taken as
-// one line; ./internal/bidi), and gives whether the paragraph is right-to-left (P2, P3 for Auto).
+// one line; ./internal/bidi), and gives whether the paragraph is right-to-left (P2, P3 for Auto). (Unicode 17.0)
 func Levels(text []rune, dir Direction) ([]int, bool) {
 	base := baseLevel(text, dir)
 	var p bidi.Paragraph
@@ -690,7 +681,7 @@ func Levels(text []rune, dir Direction) ([]int, bool) {
 	return out, base == bidi.RightToLeft
 }
 
-// Graphemes splits text into its extended grapheme clusters (UAX #29), the units a cut or a comb cell takes whole.
+// Graphemes splits text into its extended grapheme clusters (UAX #29), the units a cut or a comb cell takes whole. (Unicode 17.0)
 func Graphemes(text string) []string {
 	var seg segmenter.Segmenter
 	rs := []rune(text)

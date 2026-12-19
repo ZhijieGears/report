@@ -8,7 +8,7 @@ import (
 
 // paginator places blocks on pages as they come, holding back only a chain of blocks that must stay together
 // (keep), and no more than a page of them: a chain longer than a page is placed as it comes, breaking where it
-// must. Page headers and footers are laid out per page, so they know the page's number and totals.
+// must. Page headers and footers are laid out per page, so they know the page's number and totals. (contract/openapi.yaml)
 type paginator struct {
 	l       *layouter
 	m       *model
@@ -20,7 +20,7 @@ type paginator struct {
 	hasBody bool
 	pending []*block
 	pendH   float64
-	// flowing is true while a chain longer than a page is being placed: its blocks go on as they come.
+	// flowing is true while a chain longer than a page is being placed: its blocks go on as they come. (contract/openapi.yaml)
 	flowing  bool
 	pageAcc  *acc
 	placed   *acc
@@ -104,7 +104,6 @@ func (p *paginator) close() error {
 		}
 		blk.draw(p.page.Content, p.m.left, p.m.bottom+p.footerH)
 	}
-	// The forms that wait for the page's totals are defined now.
 	waiting := p.defs.page
 	p.defs.page = nil
 	for _, f := range waiting {
@@ -117,7 +116,6 @@ func (p *paginator) close() error {
 	return p.doc.Err()
 }
 
-// add takes the next block.
 func (p *paginator) add(b *block) error {
 	if p.flowing {
 		p.flowing = b.keep
@@ -143,7 +141,7 @@ func (p *paginator) add(b *block) error {
 }
 
 // flush places the chain held back: on this page if it fits, else on a new page if it fits on one, else block by
-// block.
+// block. (contract/openapi.yaml)
 func (p *paginator) flush() error {
 	chain := p.pending
 	h := p.pendH
@@ -205,7 +203,7 @@ func (p *paginator) place(b *block) {
 	}
 }
 
-// finish places what is held back and closes the last page (a report without rows still has one page).
+// finish places what is held back and closes the last page (a report without rows still has one page). (contract/openapi.yaml)
 func (p *paginator) finish() error {
 	if err := p.flush(); err != nil {
 		return err

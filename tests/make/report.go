@@ -10,17 +10,17 @@ import (
 	"strings"
 )
 
-// A5 with 15 mm margins: 118 mm wide, 180 mm high inside the margins.
+// A5 with 15 mm margins: 118 mm wide, 180 mm high inside the margins. (ISO 216: A5 is 148 by 210 mm)
 var a5 = obj{"size": "A5"}
 
-// cell is a cell of a table row: 1 mm of padding, so the words of neighbouring cells stay apart in the read-back.
+// cell is a cell of a table row: 1 mm of padding, so the words of neighbouring cells stay apart in the read-back. (Poppler 26.01.0 pdftotext splits words at gaps)
 func cell(x, w float64, value []any, more ...obj) obj {
 	m := obj{"style": obj{"padding_mm": 1}}
 	for _, o := range more {
 		for k, v := range o {
-			if k == "style" {
-				for sk, sv := range v.(obj) {
-					m["style"].(obj)[sk] = sv
+			if st, ok := v.(obj); ok && k == "style" {
+				for sk, sv := range st {
+					m["style"].(obj)[sk] = sv //nolint:forcetypeassert // set to an obj above
 				}
 				continue
 			}
@@ -38,7 +38,6 @@ func pageFooter() obj {
 	return obj{"height_mm": 8, "elements": []any{el(0, 2, 118, 6, []any{text("Page "), obj{"page": "number"}, text(" of "), obj{"page": "count"}}, obj{"style": obj{"align": "center"}})}}
 }
 
-// money writes an amount as CLDR 48's en decimal pattern #,##0.### does with two decimals.
 func money(cents int) string {
 	s := fmt.Sprintf("%d", cents/100)
 	var b strings.Builder
@@ -51,7 +50,6 @@ func money(cents int) string {
 	return fmt.Sprintf("%s.%02d", b.String(), cents%100)
 }
 
-// enDate writes a date as CLDR 48's en medium date format, "MMM d, y".
 func enDate(y, m, d int) string {
 	months := []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
 	return fmt.Sprintf("%s %d, %d", months[m-1], d, y)
@@ -71,7 +69,7 @@ func reportCases() []any {
 }
 
 // grouped: three regions, a group header with the group's total (known only at the group's end), a footer with
-// the subtotal, a summary in euros, the page number and count.
+// the subtotal, a summary in euros, the page number and count. (contract/openapi.yaml)
 func grouped() obj {
 	type r struct {
 		region string
@@ -101,12 +99,15 @@ func grouped() obj {
 		"page":          a5,
 		"page_header":   obj{"height_mm": 10, "elements": []any{el(0, 0, 118, 8, []any{text("Sales by region")})}},
 		"column_header": obj{"height_mm": 7, "elements": []any{cell(0, 40, []any{text("Item")}), cell(40, 20, []any{text("Qty")}, right), cell(60, 30, []any{text("Amount")}, right), cell(91, 27, []any{text("Date")})}},
-		"groups": []any{obj{"field": "region",
+		"groups": []any{obj{
+			"field":  "region",
 			"header": obj{"height_mm": 7, "elements": []any{el(0, 0, 118, 6, []any{text("Region "), field("region"), text(" total "), obj{"total": obj{"fn": "sum", "field": "amount", "scope": "group", "group": "region"}}})}},
 			"footer": obj{"height_mm": 7, "elements": []any{cell(0, 60, []any{text("Subtotal")}), cell(60, 30, []any{obj{"total": obj{"fn": "sum", "field": "amount", "scope": "group", "group": "region"}}}, right)}},
 		}},
-		"detail": obj{"height_mm": 6, "elements": []any{cell(0, 40, []any{field("item")}), cell(40, 20, []any{field("qty")}, right),
-			cell(60, 30, []any{field("amount")}, obj{"format": obj{"style": "number", "decimals": 2}}, right), cell(91, 27, []any{field("date")})}},
+		"detail": obj{"height_mm": 6, "elements": []any{
+			cell(0, 40, []any{field("item")}), cell(40, 20, []any{field("qty")}, right),
+			cell(60, 30, []any{field("amount")}, obj{"format": obj{"style": "number", "decimals": 2}}, right), cell(91, 27, []any{field("date")}),
+		}},
 		"summary":     obj{"height_mm": 8, "elements": []any{cell(0, 60, []any{text("Grand total")}), cell(60, 30, []any{obj{"total": obj{"fn": "sum", "field": "amount"}}}, obj{"format": obj{"style": "currency", "currency": "EUR"}}, right)}},
 		"page_footer": pageFooter(),
 	}
@@ -126,7 +127,7 @@ func reportCase(note string, def obj, cols, rows []any, pages [][]string, warnin
 }
 
 // repeated: a department of 40 rows runs over pages with its header repeated; the next, kept together, does not
-// fit what is left and starts a new page.
+// fit what is left and starts a new page. (contract/openapi.yaml)
 func repeated() obj {
 	var rows []any
 	var blocks []block
@@ -146,7 +147,8 @@ func repeated() obj {
 	def := obj{
 		"page":        a5,
 		"page_header": obj{"height_mm": 10, "elements": []any{el(0, 0, 118, 8, []any{text("Staff")})}},
-		"groups": []any{obj{"field": "dept", "keep_together": true, "repeat_header": true,
+		"groups": []any{obj{
+			"field": "dept", "keep_together": true, "repeat_header": true,
 			"header": obj{"height_mm": 7, "elements": []any{el(0, 0, 118, 6, []any{text("Department "), field("dept")})}},
 			"footer": obj{"height_mm": 7, "elements": []any{el(0, 0, 118, 6, []any{text("Department "), field("dept"), text(": "), obj{"total": obj{"fn": "count", "scope": "group", "group": "dept"}}, text(" people")})}},
 		}},
@@ -158,7 +160,7 @@ func repeated() obj {
 }
 
 // widowsOrphans: with orphans 3 a group header goes to the next page when fewer than 3 of its rows fit after it;
-// with widows 3 the last 3 rows of a group go to a new page together.
+// with widows 3 the last 3 rows of a group go to a new page together. (contract/openapi.yaml)
 func widowsOrphans() obj {
 	var rows []any
 	var blocks []block
@@ -178,7 +180,8 @@ func widowsOrphans() obj {
 		"page":    a5,
 		"orphans": 3,
 		"widows":  3,
-		"groups": []any{obj{"field": "g",
+		"groups": []any{obj{
+			"field":  "g",
 			"header": obj{"height_mm": 10, "elements": []any{el(0, 2, 118, 7, []any{text("Group "), field("g")})}},
 		}},
 		"detail":      obj{"height_mm": 7, "elements": []any{cell(0, 60, []any{field("r")})}},
@@ -189,7 +192,7 @@ func widowsOrphans() obj {
 }
 
 // crosstab: four regions down, thirteen months across (in ascending order though the data has them shuffled) and
-// a total column: four columns fit A5 beside the row headers, so the table runs over four pages.
+// a total column: four columns fit A5 beside the row headers, so the table runs over four pages. (contract/openapi.yaml)
 func crosstab() obj {
 	regions := []string{"East", "North", "South", "West"}
 	months := []string{"2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"}
@@ -237,15 +240,17 @@ func crosstab() obj {
 	}
 	def := obj{
 		"page": a5,
-		"crosstab": obj{"rows": []any{"region"}, "column": "month", "column_order": "ascending", "measure": obj{"fn": "sum", "field": "amount"},
-			"format": obj{"style": "number", "decimals": 2}, "row_header_width_mm": 30, "cell_width_mm": 22},
+		"crosstab": obj{
+			"rows": []any{"region"}, "column": "month", "column_order": "ascending", "measure": obj{"fn": "sum", "field": "amount"},
+			"format": obj{"style": "number", "decimals": 2}, "row_header_width_mm": 30, "cell_width_mm": 22,
+		},
 	}
 	return reportCase("a crosstab whose columns come from the data, sorted, wrapping across pages with the row headers repeated", def,
 		columns("region:text", "month:text", "amount:number"), rows, pages, nil)
 }
 
 // hebrew: a right-to-left report in Hebrew: the columns mirrored (the first at the right), each Hebrew line
-// read back in logical order; numbers stay left to right.
+// read back in logical order; numbers stay left to right. (ISO 32000-1 14.9.4, ActualText)
 func hebrew() obj {
 	names := []string{"שולחן", "כיסא", "מנורה"}
 	var rows []any
@@ -269,7 +274,7 @@ func hebrew() obj {
 
 // scripts: a growing cell 30 mm wide holds 20 ideographs at 10 pt, each 1 em (Noto Sans SC, the fallback for
 // Chinese), so 8 to a line (30 mm = 85.04 pt); then Arabic, Thai and Devanagari on lines of their own (read back
-// in logical order), and an emoji no font has.
+// in logical order), and an emoji no font has. (Unicode 17.0)
 func scripts() obj {
 	cjk := "报表排版分组小计分页重复表头交叉表套打预印"
 	r := []rune(cjk)
@@ -312,7 +317,7 @@ func german() obj {
 			cell(84, 30, []any{obj{"total": obj{"fn": "count"}}, text(" Posten")}),
 		}},
 	}
-	// pdftotext reads the no-break space before € and % as the gap between two words.
+	// pdftotext reads the no-break space before € and % as the gap between two words. (Poppler 26.01.0)
 	lines := []string{"Miete 1.234,50 € 12,5 % 05.01.2026", "Strom 98,76 € 50,0 % 28.02.2026", "Summe 1.333,265 31,25 % 2 Posten"}
 	return reportCase("German formats: currency (98.765 rounded half to even), percent, dates, a sum with its decimals, an average", def,
 		columns("item:text", "amount:number", "share:number", "date:date"), rows, [][]string{lines}, nil)
@@ -344,7 +349,6 @@ func codes() obj {
 		obj{"logo": img})
 }
 
-// tinyPNG is a 4 by 2 PNG with a transparent pixel, in base64.
 func tinyPNG() string {
 	m := image.NewNRGBA(image.Rect(0, 0, 4, 2))
 	for x := range 4 {
@@ -360,7 +364,7 @@ func tinyPNG() string {
 	return base64.StdEncoding.EncodeToString(b.Bytes())
 }
 
-// empty: no rows still makes one page, with the headers, the page footer and a summary counting none.
+// empty: no rows still makes one page, with the headers, the page footer and a summary counting none. (contract/openapi.yaml)
 func empty() obj {
 	def := obj{
 		"page":          a5,

@@ -11,7 +11,6 @@ import (
 	"github.com/ZhijieGears/report/gen"
 )
 
-// cell accumulates the measure over the rows of one crosstab cell (or total).
 type cell struct {
 	rows int
 	f    fieldAcc
@@ -28,7 +27,7 @@ func (c *cell) add(m *model, t *total, r row) {
 
 // crosstab reads every row into the cells (the only part of a report that holds more than a page: one
 // accumulator per non-empty cell, at most MaxCrossCells), then lays the table out in slices of columns that fit
-// the page's width, each slice running down as many pages as its rows need with its column headers repeated.
+// the page's width, each slice running down as many pages as its rows need with its column headers repeated. (contract/openapi.yaml)
 func (s *stream) crosstab() error {
 	m := s.m
 	ct := m.cross
@@ -111,7 +110,7 @@ func (s *stream) crosstab() error {
 	return s.crossLayout(measure, rowCols, colCol, rowKeys, colKeys, order, cells, rowTotals, colTotals, grand)
 }
 
-// compareValues orders numbers and dates by value and text by code point.
+// compareValues orders numbers and dates by value and text by code point. (contract/openapi.yaml)
 func compareValues(typ gen.ColumnType, a, b string) int {
 	if typ == gen.ColumnTypeNumber && a != "" && b != "" {
 		return decimal.RequireFromString(a).Cmp(decimal.RequireFromString(b))
@@ -119,8 +118,10 @@ func compareValues(typ gen.ColumnType, a, b string) int {
 	return cmp.Compare(a, b)
 }
 
-func (s *stream) crossLayout(measure *total, rowCols []int, colCol int, rowKeys [][]string, colKeys []string, order []int,
-	cells map[[2]int]*cell, rowTotals, colTotals map[int]*cell, grand *cell) error {
+func (s *stream) crossLayout(
+	measure *total, rowCols []int, colCol int, rowKeys [][]string, colKeys []string, order []int,
+	cells map[[2]int]*cell, rowTotals, colTotals map[int]*cell, grand *cell,
+) error {
 	m := s.m
 	ct := m.cross
 	totals := ct.Totals.Or(true)
@@ -268,7 +269,7 @@ func (s *stream) crossLayout(measure *total, rowCols []int, colCol int, rowKeys 
 	return nil
 }
 
-// merge lays a style over defaults; header text is bold unless the style says otherwise.
+// merge lays a style over defaults; header text is bold unless the style says otherwise. (contract/openapi.yaml)
 func merge(def, s gen.Style, header bool) gen.Style {
 	out := s
 	if !out.Border.Set {

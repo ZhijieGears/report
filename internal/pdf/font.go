@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"fmt"
 	"math"
 	"slices"
@@ -44,7 +45,7 @@ func (x *font) width(g typeset.GID) int {
 	return w
 }
 
-// use records a glyph and the first text shown with it.
+// use records a glyph and the first text shown with it. (ISO 32000-1 9.10.3: a glyph maps to one text)
 func (x *font) use(g typeset.Glyph) {
 	x.used[g.ID] = true
 	if _, ok := x.text[g.ID]; !ok && g.Text != "" {
@@ -66,7 +67,7 @@ func (d *Doc) writeFont(x *font) error {
 	// same text gives the same name.
 	h := sha256.New()
 	for _, g := range glyphs {
-		h.Write([]byte{byte(g >> 8), byte(g)})
+		h.Write(binary.BigEndian.AppendUint16(nil, g))
 	}
 	sum := h.Sum(nil)
 	tag := make([]byte, 6)

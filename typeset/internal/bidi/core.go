@@ -1,8 +1,5 @@
 package bidi
 
-import (
-)
-
 // This implementation is a port based on the reference implementation found at:
 // https://www.unicode.org/Public/PROGRAMS/BidiReferenceJava/
 //
@@ -45,10 +42,9 @@ import (
 // mirrored characters that are in RTL runs so that they render appropriately.
 
 // Level is the embedding level of a character. Even embedding levels indicate
-// left-to-right order and odd levels indicate right-to-left order.
+// left-to-right order and odd levels indicate right-to-left order. (UAX #9 for Unicode 17.0)
 type Level int8
 
-// The special level of -1 is reserved for undefined order,
 const implicitLevel Level = -1
 
 const unknownClass = 0
@@ -56,57 +52,53 @@ const unknownClass = 0
 func (p *Paragraph) len() int { return len(p.initialTypes) }
 
 // The algorithm. Does not include line-based processing (Rules L1, L2).
-// These are applied later in the line-based phase of the algorithm.
+// These are applied later in the line-based phase of the algorithm. (UAX #9 for Unicode 17.0)
 func (p *Paragraph) run() {
 	p.determineMatchingIsolates()
 
 	// 1) determining the paragraph level
 	// Rule P1 is the requirement for entering this algorithm.
 	// Rules P2, P3.
-	// If no externally supplied paragraph embedding level, use default.
+	// If no externally supplied paragraph embedding level, use default. (UAX #9 for Unicode 17.0)
 	if p.embeddingLevel == implicitLevel {
 		p.embeddingLevel = p.determineParagraphEmbeddingLevel(0, p.len())
 	}
 
-	// Initialize result levels to paragraph embedding level.
+	// Initialize result levels to paragraph embedding level. (UAX #9 for Unicode 17.0)
 	setLevels(p.resultLevels, p.embeddingLevel)
 
 	// 2) Explicit levels and directions
-	// Rules X1-X8.
+	// Rules X1-X8. (UAX #9 for Unicode 17.0)
 	p.determineExplicitEmbeddingLevels()
 
 	// Rule X9.
 	// We do not remove the embeddings, the overrides, the PDFs, and the BNs
 	// from the string explicitly. But they are not copied into isolating run
 	// sequences when they are created, so they are removed for all
-	// practical purposes.
+	// practical purposes. (UAX #9 for Unicode 17.0)
 
 	// Rule X10.
-	// Run remainder of algorithm one isolating run sequence at a time
+	// Run remainder of algorithm one isolating run sequence at a time (UAX #9 for Unicode 17.0)
 	for _, seq := range p.determineIsolatingRunSequences() {
 		// 3) resolving weak types
-		// Rules W1-W7.
+		// Rules W1-W7. (UAX #9 for Unicode 17.0)
 		seq.resolveWeakTypes()
 
 		// 4a) resolving paired brackets
-		// Rule N0
+		// Rule N0 (UAX #9 for Unicode 17.0)
 		resolvePairedBrackets(seq)
 
 		// 4b) resolving neutral types
-		// Rules N1-N3.
+		// Rules N1-N3. (UAX #9 for Unicode 17.0)
 		seq.resolveNeutralTypes()
 
 		// 5) resolving implicit embedding levels
-		// Rules I1, I2.
+		// Rules I1, I2. (UAX #9 for Unicode 17.0)
 		seq.resolveImplicitLevels()
 
-		// Apply the computed levels and types
 		seq.applyLevelsAndTypes()
 	}
 
-	// Assign appropriate levels to 'hide' LREs, RLEs, LROs, RLOs, PDFs, and
-	// BNs. This is for convenience, so the resulting level array will have
-	// a value for every character.
 	p.assignLevelsToCharactersRemovedByX9()
 }
 
@@ -124,7 +116,7 @@ func (p *Paragraph) run() {
 //   - The member variable matchingIsolateInitiator is set to point to the
 //     index of the matching isolate initiator character for each PDI character.
 //     If there is no matching isolate initiator, or the character is not a PDI,
-//     it is set to -1.
+//     it is set to -1. (UAX #9 for Unicode 17.0)
 func (p *Paragraph) determineMatchingIsolates() {
 	for i := range p.matchingIsolateInitiator {
 		p.matchingIsolateInitiator[i] = -1
@@ -157,28 +149,27 @@ func (p *Paragraph) determineMatchingIsolates() {
 // the substring limited by the given range [start, end).
 //
 // Determines the paragraph level based on rules P2, P3. This is also used
-// in rule X5c to find if an FSI should resolve to LRI or RLI.
+// in rule X5c to find if an FSI should resolve to LRI or RLI. (UAX #9 for Unicode 17.0)
 func (p *Paragraph) determineParagraphEmbeddingLevel(start, end int) Level {
 	var strongType BidiClass = unknownClass
 
-	// Rule P2.
+	// Rule P2. (UAX #9 for Unicode 17.0)
 	for i := start; i < end; i++ {
 		if t := p.resultTypes[i]; t&(BD_L|BD_AL|BD_R) != 0 {
 			strongType = t
 			break
 		} else if t&(BD_FSI|BD_LRI|BD_RLI) != 0 {
-			i = p.matchingPDI[i] // skip over to the matching PDI
-			// assert (i <= end)
+			i = p.matchingPDI[i]
 		}
 	}
-	// Rule P3.
-	switch strongType {
-	case unknownClass: // none found
-		// default embedding level when no strong types found is 0.
+	// Rule P3. (UAX #9 for Unicode 17.0)
+	switch strongType { //nolint:exhaustive // the classes or directions not listed take the default path, as in go-text/typesetting v0.3.5
+	case unknownClass:
+		// default embedding level when no strong types found is 0. (UAX #9 for Unicode 17.0)
 		return 0
 	case BD_L:
 		return 0
-	default: // AL, R
+	default:
 		return 1
 	}
 }
@@ -186,7 +177,7 @@ func (p *Paragraph) determineParagraphEmbeddingLevel(start, end int) Level {
 const maxDepth = 125
 
 // This stack will store the embedding levels and override and isolated
-// statuses
+// statuses (UAX #9 for Unicode 17.0)
 type directionalStatusStack struct {
 	stackCounter        int
 	embeddingLevelStack [maxDepth + 1]Level
@@ -217,22 +208,21 @@ func (s *directionalStatusStack) lastDirectionalIsolateStatus() bool {
 	return s.isolateStatusStack[s.stackCounter-1]
 }
 
-// Determine explicit levels using rules X1 - X8
+// Determine explicit levels using rules X1 - X8 (UAX #9 for Unicode 17.0)
 func (p *Paragraph) determineExplicitEmbeddingLevels() {
 	var stack directionalStatusStack
 	var overflowIsolateCount, overflowEmbeddingCount, validIsolateCount int
 
-	// Rule X1.
+	// Rule X1. (UAX #9 for Unicode 17.0)
 	stack.push(p.embeddingLevel, BD_ON, false)
 
 	for i, t := range p.resultTypes {
-		// Rules X2, X3, X4, X5, X5a, X5b, X5c
-		switch t {
+		// Rules X2, X3, X4, X5, X5a, X5b, X5c (UAX #9 for Unicode 17.0)
+		switch t { //nolint:exhaustive // the classes or directions not listed take the default path, as in go-text/typesetting v0.3.5
 		case BD_RLE, BD_LRE, BD_RLO, BD_LRO, BD_RLI, BD_LRI, BD_FSI:
 			isIsolate := t&(BD_RLI|BD_LRI|BD_FSI) != 0
 			isRTL := t&(BD_RLE|BD_RLO|BD_RLI) != 0
 
-			// override if this is an FSI that resolves to RLI
 			if t == BD_FSI {
 				isRTL = (p.determineParagraphEmbeddingLevel(i+1, p.matchingPDI[i]) == 1)
 			}
@@ -245,10 +235,8 @@ func (p *Paragraph) determineExplicitEmbeddingLevels() {
 
 			var newLevel Level
 			if isRTL {
-				// least greater odd
 				newLevel = (stack.lastEmbeddingLevel() + 1) | 1
 			} else {
-				// least greater even
 				newLevel = (stack.lastEmbeddingLevel() + 2) &^ 1
 			}
 
@@ -259,8 +247,8 @@ func (p *Paragraph) determineExplicitEmbeddingLevels() {
 				// Push new embedding level, override status, and isolated
 				// status.
 				// No check for valid stack counter, since the level check
-				// suffices.
-				switch t {
+				// suffices. (UAX #9 for Unicode 17.0)
+				switch t { //nolint:exhaustive // the classes or directions not listed take the default path, as in go-text/typesetting v0.3.5
 				case BD_LRO:
 					stack.push(newLevel, BD_L, isIsolate)
 				case BD_RLO:
@@ -268,28 +256,26 @@ func (p *Paragraph) determineExplicitEmbeddingLevels() {
 				default:
 					stack.push(newLevel, BD_ON, isIsolate)
 				}
-				// Not really part of the spec
 				if !isIsolate {
 					p.resultLevels[i] = newLevel
 				}
 			} else {
 				// This is an invalid explicit formatting character,
-				// so apply the "Otherwise" part of rules X2-X5b.
+				// so apply the "Otherwise" part of rules X2-X5b. (UAX #9 for Unicode 17.0)
 				if isIsolate {
 					overflowIsolateCount++
-				} else { // !isIsolate
+				} else {
 					if overflowIsolateCount == 0 {
 						overflowEmbeddingCount++
 					}
 				}
 			}
 
-		// Rule X6a
+		// Rule X6a (UAX #9 for Unicode 17.0)
 		case BD_PDI:
 			if overflowIsolateCount > 0 {
 				overflowIsolateCount--
 			} else if validIsolateCount == 0 {
-				// do nothing
 			} else {
 				overflowEmbeddingCount = 0
 				for !stack.lastDirectionalIsolateStatus() {
@@ -300,24 +286,20 @@ func (p *Paragraph) determineExplicitEmbeddingLevels() {
 			}
 			p.resultLevels[i] = stack.lastEmbeddingLevel()
 
-		// Rule X7
+		// Rule X7 (UAX #9 for Unicode 17.0)
 		case BD_PDF:
-			// Not really part of the spec
 			p.resultLevels[i] = stack.lastEmbeddingLevel()
 
 			if overflowIsolateCount > 0 {
-				// do nothing
 			} else if overflowEmbeddingCount > 0 {
 				overflowEmbeddingCount--
 			} else if !stack.lastDirectionalIsolateStatus() && stack.depth() >= 2 {
 				stack.pop()
 			}
 
-		case BD_B: // paragraph separator.
-			// Rule X8.
+		case BD_B:
+			// Rule X8. (UAX #9 for Unicode 17.0)
 
-			// These values are reset for clarity, in this implementation B
-			// can only occur as the last code in the array.
 			stack.empty()
 			overflowIsolateCount = 0
 			overflowEmbeddingCount = 0
@@ -336,10 +318,10 @@ func (p *Paragraph) determineExplicitEmbeddingLevels() {
 type isolatingRunSequence struct {
 	p *Paragraph
 
-	indexes []int // indexes to the original string
+	indexes []int
 
-	types          []BidiClass // type of each character using the index
-	resolvedLevels []Level         // resolved levels after application of rules
+	types          []BidiClass
+	resolvedLevels []Level // resolved levels after application of rules (UAX #9 for Unicode 17.0)
 	level          Level
 	sos, eos       BidiClass
 }
@@ -347,7 +329,7 @@ type isolatingRunSequence struct {
 func (i *isolatingRunSequence) Len() int { return len(i.indexes) }
 
 // Rule X10, second bullet: Determine the start-of-sequence (sos) and end-of-sequence (eos) types,
-// either L or R, for each isolating run sequence.
+// either L or R, for each isolating run sequence. (UAX #9 for Unicode 17.0)
 func (p *Paragraph) isolatingRunSequence(indexes []int) *isolatingRunSequence {
 	length := len(indexes)
 	types := make([]BidiClass, length)
@@ -355,7 +337,6 @@ func (p *Paragraph) isolatingRunSequence(indexes []int) *isolatingRunSequence {
 		types[i] = p.resultTypes[x]
 	}
 
-	// assign level, sos and eos
 	prevChar := indexes[0] - 1
 	for prevChar >= 0 && isRemovedByX9(p.initialTypes[prevChar]) {
 		prevChar--
@@ -370,7 +351,6 @@ func (p *Paragraph) isolatingRunSequence(indexes []int) *isolatingRunSequence {
 	if lastType&(BD_LRI|BD_RLI|BD_FSI) != 0 {
 		succLevel = p.embeddingLevel
 	} else {
-		// the first character after the end of run sequence
 		limit := indexes[length-1] + 1
 		for ; limit < p.len() && isRemovedByX9(p.initialTypes[limit]); limit++ {
 		}
@@ -393,27 +373,21 @@ func (p *Paragraph) isolatingRunSequence(indexes []int) *isolatingRunSequence {
 // Resolving weak types Rules W1-W7.
 //
 // Note that some weak types (EN, AN) remain after this processing is
-// complete.
+// complete. (UAX #9 for Unicode 17.0)
 func (s *isolatingRunSequence) resolveWeakTypes() {
-	// on entry, only these types remain
-	// s.assertOnly(L, R, AL, EN, ES, ET, AN, CS, B, S, WS, ON, NSM, LRI, RLI, FSI, PDI)
-
 	// Rule W1.
-	// Changes all NSMs.
+	// Changes all NSMs. (UAX #9 for Unicode 17.0)
 	precedingCharacterType := s.sos
 	for i, t := range s.types {
 		if t == BD_NSM {
 			s.types[i] = precedingCharacterType
 		} else {
-			// if t.in(LRI, RLI, FSI, PDI) {
-			// 	precedingCharacterType = ON
-			// }
 			precedingCharacterType = t
 		}
 	}
 
 	// Rule W2.
-	// EN does not change at the start of the run, because sos != AL.
+	// EN does not change at the start of the run, because sos != AL. (UAX #9 for Unicode 17.0)
 	for i, t := range s.types {
 		if t == BD_EN {
 			for j := i - 1; j >= 0; j-- {
@@ -427,7 +401,7 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 		}
 	}
 
-	// Rule W3.
+	// Rule W3. (UAX #9 for Unicode 17.0)
 	for i, t := range s.types {
 		if t == BD_AL {
 			s.types[i] = BD_R
@@ -445,7 +419,7 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 	// and only affect it if it is ES or CS. But the current value can
 	// only change if the value to its right is not ES or CS. Thus
 	// either the current value will not change, or its change will have
-	// no effect on the remainder of the analysis.
+	// no effect on the remainder of the analysis. (UAX #9 for Unicode 17.0)
 
 	for i := 1; i < s.Len()-1; i++ {
 		t := s.types[i]
@@ -460,14 +434,12 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 		}
 	}
 
-	// Rule W5.
+	// Rule W5. (UAX #9 for Unicode 17.0)
 	for i, t := range s.types {
 		if t == BD_ET {
-			// locate end of sequence
 			runStart := i
 			runEnd := s.findRunLimit(runStart, BD_ET)
 
-			// check values at ends of sequence
 			t := s.sos
 			if runStart > 0 {
 				t = s.types[runStart-1]
@@ -481,25 +453,23 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 			if t == BD_EN {
 				setTypes(s.types[runStart:runEnd], BD_EN)
 			}
-			// continue at end of sequence
 		}
 	}
 
-	// Rule W6.
+	// Rule W6. (UAX #9 for Unicode 17.0)
 	for i, t := range s.types {
 		if t&(BD_ES|BD_ET|BD_CS) != 0 {
 			s.types[i] = BD_ON
 		}
 	}
 
-	// Rule W7.
+	// Rule W7. (UAX #9 for Unicode 17.0)
 	for i, t := range s.types {
 		if t == BD_EN {
-			// set default if we reach start of run
 			prevStrongType := s.sos
 			for j := i - 1; j >= 0; j-- {
 				t = s.types[j]
-				if t == BD_L || t == BD_R { // AL's have been changed to R
+				if t == BD_L || t == BD_R {
 					prevStrongType = t
 					break
 				}
@@ -511,23 +481,16 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 	}
 }
 
-// 6) resolving neutral types Rules N1-N2.
+// 6) resolving neutral types Rules N1-N2. (UAX #9 for Unicode 17.0)
 func (s *isolatingRunSequence) resolveNeutralTypes() {
-	// on entry, only these types can be in resultTypes
-	// s.assertOnly(L, R, EN, AN, B, S, WS, ON, RLI, LRI, FSI, PDI)
-
 	for i, t := range s.types {
-		switch t {
+		switch t { //nolint:exhaustive // the classes or directions not listed take the default path, as in go-text/typesetting v0.3.5
 		case BD_WS, BD_ON, BD_B, BD_S, BD_RLI, BD_LRI, BD_FSI, BD_PDI:
-			// find bounds of run of neutrals
 			runStart := i
 			runEnd := s.findRunLimit(runStart, BD_B|BD_S|BD_WS|BD_ON|BD_RLI|BD_LRI|BD_FSI|BD_PDI)
 
-			// determine effective types at ends of run
 			var leadType, trailType BidiClass
 
-			// Note that the character found can only be L, R, AN, or
-			// EN.
 			if runStart == 0 {
 				leadType = s.sos
 			} else {
@@ -547,18 +510,17 @@ func (s *isolatingRunSequence) resolveNeutralTypes() {
 
 			var resolvedType BidiClass
 			if leadType == trailType {
-				// Rule N1.
+				// Rule N1. (UAX #9 for Unicode 17.0)
 				resolvedType = leadType
 			} else {
 				// Rule N2.
 				// Notice the embedding level of the run is used, not
-				// the paragraph embedding level.
+				// the paragraph embedding level. (UAX #9 for Unicode 17.0)
 				resolvedType = typeForLevel(s.level)
 			}
 
 			setTypes(s.types[runStart:runEnd], resolvedType)
 
-			// skip over run of (former) neutrals
 			i = runEnd
 		}
 	}
@@ -576,31 +538,27 @@ func setTypes(types []BidiClass, newType BidiClass) {
 	}
 }
 
-// 7) resolving implicit embedding levels Rules I1, I2.
+// 7) resolving implicit embedding levels Rules I1, I2. (UAX #9 for Unicode 17.0)
 func (s *isolatingRunSequence) resolveImplicitLevels() {
-	// on entry, only these types can be in resultTypes
-	// s.assertOnly(L, R, EN, AN)
-
 	s.resolvedLevels = make([]Level, len(s.types))
 	setLevels(s.resolvedLevels, s.level)
 
-	if (s.level & 1) == 0 { // even level
+	if (s.level & 1) == 0 {
 		for i, t := range s.types {
-			// Rule I1.
-			if t == BD_L {
-				// no change
-			} else if t == BD_R {
-				s.resolvedLevels[i] += 1
-			} else { // t == AN || t == EN
+			// Rule I1. (UAX #9 for Unicode 17.0)
+			switch t { //nolint:exhaustive // L stays, R goes up one, the rest two (UAX #9 for Unicode 17.0)
+			case BD_L:
+			case BD_R:
+				s.resolvedLevels[i]++
+			default:
 				s.resolvedLevels[i] += 2
 			}
 		}
-	} else { // odd level
+	} else {
 		for i, t := range s.types {
-			// Rule I2.
+			// Rule I2. (UAX #9 for Unicode 17.0)
 			if t == BD_R {
-				// no change
-			} else { // t == L || t == AN || t == EN
+			} else {
 				s.resolvedLevels[i] += 1
 			}
 		}
@@ -608,7 +566,7 @@ func (s *isolatingRunSequence) resolveImplicitLevels() {
 }
 
 // Applies the levels and types resolved in rules W1-I2 to the
-// resultLevels array.
+// resultLevels array. (UAX #9 for Unicode 17.0)
 func (s *isolatingRunSequence) applyLevelsAndTypes() {
 	for i, x := range s.indexes {
 		s.p.resultTypes[x] = s.types[i]
@@ -616,40 +574,23 @@ func (s *isolatingRunSequence) applyLevelsAndTypes() {
 	}
 }
 
-// Return the limit of the run consisting only of the types in validSet
-// starting at index. This checks the value at index, and will return
-// index if that value is not in validSet.
 func (s *isolatingRunSequence) findRunLimit(index int, validSet BidiClass) int {
 	for ; index < len(s.types); index++ {
 		t := s.types[index]
 		if t&validSet != 0 {
 			continue
 		}
-		return index // didn't find a match in validSet
+		return index
 	}
 	return len(s.types)
 }
-
-// // Algorithm validation. Assert that all values in types are in the
-// // provided set.
-// func (s *isolatingRunSequence) assertOnly(codes ...BidiClass) {
-// loop:
-// 	for i, t := range s.types {
-// 		for _, c := range codes {
-// 			if t == c {
-// 				continue loop
-// 			}
-// 		}
-// 		log.Panicf("invalid bidi code %v present in assertOnly at position %d", t, s.indexes[i])
-// 	}
-// }
 
 // determineLevelRuns returns an array of level runs. Each level run is
 // described as an array of indexes into the input string.
 //
 // Determines the level runs. Rule X9 will be applied in determining the
 // runs, in the way that makes sure the characters that are supposed to be
-// removed are not included in the runs.
+// removed are not included in the runs. (UAX #9 for Unicode 17.0)
 func (p *Paragraph) determineLevelRuns() [][]int {
 	run := []int{}
 	allRuns := [][]int{}
@@ -658,29 +599,25 @@ func (p *Paragraph) determineLevelRuns() [][]int {
 	for i := range p.initialTypes {
 		if !isRemovedByX9(p.initialTypes[i]) {
 			if p.resultLevels[i] != currentLevel {
-				// we just encountered a new run; wrap up last run
-				if currentLevel >= 0 { // only wrap it up if there was a run
+				if currentLevel >= 0 {
 					allRuns = append(allRuns, run)
 					run = nil
 				}
-				// Start new run
 				currentLevel = p.resultLevels[i]
 			}
 			run = append(run, i)
 		}
 	}
-	// Wrap up the final run, if any
 	if len(run) > 0 {
 		allRuns = append(allRuns, run)
 	}
 	return allRuns
 }
 
-// Definition BD13. Determine isolating run sequences.
+// Definition BD13. Determine isolating run sequences. (UAX #9 for Unicode 17.0)
 func (p *Paragraph) determineIsolatingRunSequences() []*isolatingRunSequence {
 	levelRuns := p.determineLevelRuns()
 
-	// Compute the run that each character belongs to
 	for i, run := range levelRuns {
 		for _, index := range run {
 			p.runForCharacter[index] = i
@@ -695,9 +632,7 @@ func (p *Paragraph) determineIsolatingRunSequences() []*isolatingRunSequence {
 		first := run[0]
 		if p.initialTypes[first] != BD_PDI || p.matchingIsolateInitiator[first] == -1 {
 			currentRunSequence = nil
-			// int run = i;
 			for {
-				// Copy this level run into currentRunSequence
 				currentRunSequence = append(currentRunSequence, run...)
 
 				last := currentRunSequence[len(currentRunSequence)-1]
@@ -717,7 +652,7 @@ func (p *Paragraph) determineIsolatingRunSequences() []*isolatingRunSequence {
 // Assign level information to characters removed by rule X9. This is for
 // ease of relating the level information to the original input data. Note
 // that the levels assigned to these codes are arbitrary, they're chosen so
-// as to avoid breaking level runs.
+// as to avoid breaking level runs. (UAX #9 for Unicode 17.0)
 func (p *Paragraph) assignLevelsToCharactersRemovedByX9() {
 	for i, t := range p.initialTypes {
 		if t&(BD_LRE|BD_RLE|BD_LRO|BD_RLO|BD_PDF|BD_BN) != 0 {
@@ -725,9 +660,6 @@ func (p *Paragraph) assignLevelsToCharactersRemovedByX9() {
 			p.resultLevels[i] = -1
 		}
 	}
-	// now propagate forward the levels information (could have
-	// propagated backward, the main thing is not to introduce a level
-	// break where one doesn't already exist).
 
 	if p.resultLevels[0] == -1 {
 		p.resultLevels[0] = p.embeddingLevel
@@ -737,17 +669,11 @@ func (p *Paragraph) assignLevelsToCharactersRemovedByX9() {
 			p.resultLevels[i] = p.resultLevels[i-1]
 		}
 	}
-	// Embedding information is for informational purposes only so need not be
-	// adjusted.
 }
-
-//
-// Output
-//
 
 // computeLevels computes levels array breaking lines at offsets in linebreaks,
 // mutating [resultLevels]
-// Rule L1.
+// Rule L1. (UAX #9 for Unicode 17.0)
 func (p *Paragraph) computeLevels() {
 	// Note that since the previous processing has removed all
 	// P, S, and WS values from resultTypes, the values referred to
@@ -758,19 +684,16 @@ func (p *Paragraph) computeLevels() {
 	// and BN, in order that the levels array correspond to the
 	// initial text. Their final placement is not normative.
 	// These codes are treated like WS in this implementation,
-	// so they don't interrupt sequences of WS.
+	// so they don't interrupt sequences of WS. (UAX #9 for Unicode 17.0)
 
-	// don't worry about linebreaks since if there is a break within
-	// a series of WS values preceding S, the linebreak itself
-	// causes the reset.
 	for i, t := range p.initialTypes {
 		if t&(BD_B|BD_S) != 0 {
-			// Rule L1, clauses one and two.
+			// Rule L1, clauses one and two. (UAX #9 for Unicode 17.0)
 			p.resultLevels[i] = p.embeddingLevel
 
-			// Rule L1, clause three.
+			// Rule L1, clause three. (UAX #9 for Unicode 17.0)
 			for j := i - 1; j >= 0; j-- {
-				if isWhitespace(p.initialTypes[j]) { // including format codes
+				if isWhitespace(p.initialTypes[j]) {
 					p.resultLevels[j] = p.embeddingLevel
 				} else {
 					break
@@ -779,10 +702,10 @@ func (p *Paragraph) computeLevels() {
 		}
 	}
 
-	// Rule L1, clause four.
+	// Rule L1, clause four. (UAX #9 for Unicode 17.0)
 	limit := len(p.initialTypes)
 	for j := limit - 1; j >= 0; j-- {
-		if isWhitespace(p.initialTypes[j]) { // including format codes
+		if isWhitespace(p.initialTypes[j]) {
 			p.resultLevels[j] = p.embeddingLevel
 		} else {
 			break
@@ -791,17 +714,16 @@ func (p *Paragraph) computeLevels() {
 }
 
 // isWhitespace reports whether the type is considered a whitespace type for the
-// line break rules.
+// line break rules. (UAX #9 for Unicode 17.0)
 func isWhitespace(c BidiClass) bool {
 	return c&(BD_LRE|BD_RLE|BD_LRO|BD_RLO|BD_PDF|BD_LRI|BD_RLI|BD_FSI|BD_PDI|BD_BN|BD_WS) != 0
 }
 
-// isRemovedByX9 reports whether the type is one of the types removed in X9.
+// isRemovedByX9 reports whether the type is one of the types removed in X9. (UAX #9 for Unicode 17.0)
 func isRemovedByX9(c BidiClass) bool {
 	return c&(BD_LRE|BD_RLE|BD_LRO|BD_RLO|BD_PDF|BD_BN) != 0
 }
 
-// typeForLevel reports the strong type (L or R) corresponding to the level.
 func typeForLevel(level Level) BidiClass {
 	if (level & 0x1) == 0 {
 		return BD_L
