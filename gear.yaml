@@ -47,6 +47,14 @@ data:
     sha256: 9cf8771173e3da9f843f1a277520ac62953567a6c4b1350df862f129d41f1078
     license: OFL-1.1
     attribution: "Noto Sans Arabic 2.013, Regular and Bold (https://github.com/notofonts/arabic, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-hebrew
+    file: noto-sans-hebrew.tar
+    version: "3.001"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-hebrew/3.001/noto-sans-hebrew.tar
+    size: 41472
+    sha256: 80fdb85b408437e2c14ca60351b99e02fccaff3ebe8f9c4fc64a1956753b6f71
+    license: OFL-1.1
+    attribution: "Noto Sans Hebrew 3.001, Regular and Bold (https://github.com/notofonts/hebrew, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
 provided: []
 services: []
 needs: []

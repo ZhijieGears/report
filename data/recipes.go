@@ -68,6 +68,22 @@ func Recipes() map[string]build.Recipe {
 			},
 			SHA256: "9cf8771173e3da9f843f1a277520ac62953567a6c4b1350df862f129d41f1078",
 		}},
+		"noto-sans-hebrew": {File: &build.File{
+			Name: "noto-sans-hebrew.tar", Version: "3.001", License: "OFL-1.1",
+			Attribution: "Noto Sans Hebrew 3.001, Regular and Bold (https://github.com/notofonts/hebrew, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
+			Inputs: []build.Input{{
+				Name: "zip", URL: "https://github.com/notofonts/hebrew/releases/download/NotoSansHebrew-v3.001/NotoSansHebrew-v3.001.zip",
+				SHA256: "df0a71814b4e63644cf40fcc4529111b61266b7a2dafbe95068b29a7520cc3cb",
+			}},
+			Build: func(in map[string]string, out string) error {
+				return zipTar(in["zip"], out, map[string]string{
+					"NotoSansHebrew/unhinted/ttf/NotoSansHebrew-Regular.ttf": "NotoSansHebrew-Regular.ttf",
+					"NotoSansHebrew/unhinted/ttf/NotoSansHebrew-Bold.ttf":    "NotoSansHebrew-Bold.ttf",
+					"OFL.txt": "LICENSE",
+				})
+			},
+			SHA256: "80fdb85b408437e2c14ca60351b99e02fccaff3ebe8f9c4fc64a1956753b6f71",
+		}},
 	}
 }
 
