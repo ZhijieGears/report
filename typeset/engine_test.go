@@ -88,9 +88,9 @@ func tarFont(t *testing.T, archive, suffix string) *typeset.Font {
 func TestCancelledCallReturnsNothing(t *testing.T) {
 	f := tarFont(t, "noto-sans-thai.tar", "NotoSansThai-Regular.ttf")
 	ts := typeset.New(typeset.NewCollection(f), engine(t))
-	// Long enough that the call is still running when Pool.With returns.
+	// Long enough that the call is still running when Pool.With returns (gearkit go v0.10.0 wasmpool).
 	text := strings.Repeat("ภาษาไทยเป็นภาษาที่มีเสียงวรรณยุกต์ ", 500)
-	// An idle instance, so the cancelled call gets one at once and starts.
+	// An idle instance, so the cancelled call gets one at once and starts (gearkit go v0.10.0 wasmpool.Pool.With).
 	if _, err := ts.Layout(context.Background(), text, typeset.Style{Font: f, Size: 10}, typeset.LTR, 60); err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestCancelledCallReturnsNothing(t *testing.T) {
 			t.Fatalf("Shape: %v, %v", err, got)
 		}
 	}
-	// Waits for the slot of the call left running, so it has ended before the test does.
+	// Waits for the slot of the call left running, so it has ended before the test does (gearkit go v0.10.0 wasmpool).
 	if _, err := ts.Layout(context.Background(), "ภาษา", typeset.Style{Font: f, Size: 10}, typeset.LTR, 0); err != nil {
 		t.Fatal(err)
 	}
