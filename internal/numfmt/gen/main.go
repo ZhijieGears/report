@@ -276,7 +276,7 @@ func run(out string) error {
 	return os.WriteFile(out, src, 0o600) //nolint:gosec // the file go generate names
 }
 
-// system is a numbering system of CLDR's supplemental numberingSystems.json.
+// system is a numbering system of CLDR's supplemental numberingSystems.json. (CLDR 48.0)
 type system struct {
 	Digits string `json:"_digits"`
 }
