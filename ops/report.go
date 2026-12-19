@@ -12,8 +12,8 @@ import (
 // Rows gives the rows of a report one at a time; Peek looks ahead without taking (the report looks ahead no
 // further than its widows setting).
 type Rows interface {
-	Next() (row, bool)
-	Peek(k int) (row, bool)
+	Next() ([]gen.NilString, bool)
+	Peek(k int) ([]gen.NilString, bool)
 }
 
 type sliceRows struct {
@@ -21,7 +21,7 @@ type sliceRows struct {
 	i    int
 }
 
-func (s *sliceRows) Next() (row, bool) {
+func (s *sliceRows) Next() ([]gen.NilString, bool) {
 	if s.i >= len(s.rows) {
 		return nil, false
 	}
@@ -29,7 +29,7 @@ func (s *sliceRows) Next() (row, bool) {
 	return s.rows[s.i-1], true
 }
 
-func (s *sliceRows) Peek(k int) (row, bool) {
+func (s *sliceRows) Peek(k int) ([]gen.NilString, bool) {
 	if s.i+k >= len(s.rows) {
 		return nil, false
 	}
@@ -50,12 +50,15 @@ func RenderReport(ctx context.Context, env Env, req *gen.ReportRequest) (*gen.Re
 	return &gen.ReportResult{Pdf: buf.Bytes(), Pages: pages, Warnings: warns}, nil
 }
 
+// Model is a definition checked against its data's columns.
+type Model = *model
+
 // Compile checks a definition against its data's columns, for Render.
-func Compile(env Env, req *gen.ReportRequest) (*model, error) { return compile(env.Fonts, req) }
+func Compile(env Env, req *gen.ReportRequest) (Model, error) { return compile(env.Fonts, req) }
 
 // Render streams the rows through the report into w, holding at most a page of laid out bands and a few rows of
 // look-ahead; it gives the number of pages and the warnings.
-func Render(ctx context.Context, env Env, m *model, rows Rows, w io.Writer) (int, []gen.Warning, error) {
+func Render(ctx context.Context, env Env, m Model, rows Rows, w io.Writer) (int, []gen.Warning, error) {
 	doc := pdf.New(w, "report")
 	warn := &warnings{}
 	defs := &deferrals{groups: make([][]func() error, len(m.groups))}
@@ -75,7 +78,7 @@ func Render(ctx context.Context, env Env, m *model, rows Rows, w io.Writer) (int
 	if m.title != nil {
 		first, _ := rows.Peek(0)
 		var err error
-		if title, err = l.layoutBand(m.title, s.eval(kindTitle, first)); err != nil {
+		if title, err = l.layoutBand(m.title, s.eval(kindTitle, row(first))); err != nil {
 			return 0, nil, err
 		}
 		l.maxBand -= title.height
@@ -148,7 +151,8 @@ func (s *stream) run() error {
 	m := s.m
 	var prev row
 	for {
-		r, ok := s.rows.Next()
+		next, ok := s.rows.Next()
+		r := row(next)
 		if !ok {
 			break
 		}
@@ -282,7 +286,7 @@ func (s *stream) detail(r row) error {
 	rem := 0
 	for k := 0; k < m.widows; k++ {
 		next, ok := s.rows.Peek(k)
-		if !ok || (inner >= 0 && !s.sameGroups(r, next, inner)) {
+		if !ok || (inner >= 0 && !s.sameGroups(r, row(next), inner)) {
 			break
 		}
 		rem++

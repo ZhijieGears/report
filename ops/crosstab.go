@@ -47,7 +47,8 @@ func (s *stream) crosstab() error {
 	colTotals := map[int]*cell{}
 	grand := &cell{}
 	for {
-		r, ok := s.rows.Next()
+		next, ok := s.rows.Next()
+		r := row(next)
 		if !ok {
 			break
 		}
