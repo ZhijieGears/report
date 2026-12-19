@@ -152,5 +152,5 @@ func (s *session) shape(f *Font, from, to int, dir Direction, script uint32, lan
 		flags = 1
 	}
 	return s.call("ts_shape", 5, uint64(id), uint64(s.text.P), uint64(s.n), uint64(from), uint64(to), uint64(dir), uint64(script), //nolint:gosec // non-negative values
-		uint64(l.P), uint64(len(lang)), uint64(ft.P), uint64(len(features)), uint64(scale), flags)
+		uint64(l.P), uint64(len(lang)), uint64(ft.P), uint64(len(features)), uint64(scale), flags) //nolint:gosec // a non-negative scale
 }
