@@ -30,7 +30,6 @@ func PrepareShape(c map[string]any) any {
 	}
 }
 
-// Str gives a text field of a case.
 func Str(c map[string]any, k string) string {
 	s, ok := c[k].(string)
 	if !ok {
