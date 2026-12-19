@@ -37,7 +37,6 @@ func shapingCases() []map[string]any {
 	return f.Entries
 }
 
-// samples are the texts whose glyphs subset cuts, per font file.
 var samples = map[string]string{
 	"LiberationSans-Regular.ttf":     "The quick brown fox jumps over the lazy dog 0123456789 ÀÉÎÕÜ àéîõü ß Привет Γειά €$£¥%&()[]",
 	"LiberationSans-Bold.ttf":        "Total Subtotal Page of 0123456789,.-",
@@ -56,7 +55,7 @@ func subsetCases() []map[string]any {
 	}
 	var out []map[string]any
 	for _, name := range []string{"LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSerif-Regular.ttf", "LiberationMono-Regular.ttf", "NotoSansArabic-Regular.ttf", "NotoSansHebrew-Regular.ttf", "NotoSansThai-Regular.ttf", "NotoSansDevanagari-Regular.ttf", "NotoSansSC-Regular.ttf"} {
-		// Parsed here and dropped, so the cases leave no font behind for the candidates' footprints.
+		// Parsed here and dropped, so the cases leave no font behind for the candidates' footprints. (github.com/ZhijieGears/devkit/go v0.17.0 bench.Footprint leaves the cases out)
 		f, err := typeset.ParseFont(files[name])
 		if err != nil {
 			panic(err)

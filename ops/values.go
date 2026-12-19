@@ -50,7 +50,6 @@ func isDecimal(v string) bool {
 	return digits > 0 && digits <= 38 && dots <= 1
 }
 
-// shaped reports whether v has the shape of the layout, a digit where it has 9 and the same character elsewhere.
 func shaped(v, layout string) bool {
 	if len(v) != len(layout) {
 		return false
@@ -94,7 +93,9 @@ func checkRow(m *model, r row, n int) error {
 				bad = "not a date YYYY-MM-DD"
 			}
 		case gen.ColumnTypeDatetime:
-			if !(shaped(v, "9999-99-99T99:99") && validTime("2006-01-02T15:04", v)) && !(shaped(v, "9999-99-99T99:99:99") && validTime("2006-01-02T15:04:05", v)) {
+			minutes := shaped(v, "9999-99-99T99:99") && validTime("2006-01-02T15:04", v)
+			seconds := shaped(v, "9999-99-99T99:99:99") && validTime("2006-01-02T15:04:05", v)
+			if !minutes && !seconds {
 				bad = "not a date and time YYYY-MM-DDThh:mm[:ss]"
 			}
 		case gen.ColumnTypeImage:

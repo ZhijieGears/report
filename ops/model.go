@@ -140,10 +140,22 @@ type model struct {
 	needCount       bool
 }
 
-// sizes are the page sizes in millimetres: ISO 216 A3, A4, A5 and B5, and ANSI/ASME Y14.1 Letter and Legal.
-var sizes = map[gen.PageSize][2]float64{
-	gen.PageSizeA3: {297, 420}, gen.PageSizeA4: {210, 297}, gen.PageSizeA5: {148, 210}, gen.PageSizeB5: {176, 250},
-	gen.PageSizeLetter: {215.9, 279.4}, gen.PageSizeLegal: {215.9, 355.6},
+// size is a page size in millimetres: ISO 216 A3, A4, A5 and B5, and ANSI/ASME Y14.1 Letter and Legal.
+func size(s gen.PageSize) [2]float64 {
+	switch s {
+	case gen.PageSizeA3:
+		return [2]float64{297, 420}
+	case gen.PageSizeA5:
+		return [2]float64{148, 210}
+	case gen.PageSizeB5:
+		return [2]float64{176, 250}
+	case gen.PageSizeLetter:
+		return [2]float64{215.9, 279.4}
+	case gen.PageSizeLegal:
+		return [2]float64{215.9, 355.6}
+	case gen.PageSizeA4:
+	}
+	return [2]float64{210, 297}
 }
 
 func compile(f *Fonts, req *gen.ReportRequest) (*model, error) {
@@ -160,7 +172,7 @@ func compile(f *Fonts, req *gen.ReportRequest) (*model, error) {
 		m.columns = append(m.columns, column{name: c.Name, typ: c.Type})
 	}
 	page := d.Page.Or(gen.Page{})
-	wh := sizes[page.Size.Or(gen.PageSizeA4)]
+	wh := size(page.Size.Or(gen.PageSizeA4))
 	if page.WidthMm.Set != page.HeightMm.Set {
 		return nil, invalid("/definition/page", "width_mm and height_mm go together")
 	}

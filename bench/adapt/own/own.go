@@ -20,16 +20,30 @@ type shapeIn struct {
 // PrepareShape finds the case's font and options; ShapeRun shapes, giving per glyph index, cluster, advance and
 // offsets, as tests/sources/harfbuzz/bundled.json writes them.
 func PrepareShape(c map[string]any) any {
-	f, err := fonts.Font(c["font"].(string))
+	f, err := fonts.Font(Str(c, "font"))
 	if err != nil {
 		panic(err)
 	}
-	return shapeIn{ts: typeset.New(typeset.NewCollection()), font: f, text: []rune(c["text"].(string)),
-		opt: typeset.ShapeOptions{Script: c["script"].(string), Language: c["language"].(string)}}
+	return shapeIn{
+		ts: typeset.New(typeset.NewCollection()), font: f, text: []rune(Str(c, "text")),
+		opt: typeset.ShapeOptions{Script: Str(c, "script"), Language: Str(c, "language")},
+	}
+}
+
+// Str gives a text field of a case.
+func Str(c map[string]any, k string) string {
+	s, ok := c[k].(string)
+	if !ok {
+		panic(fmt.Sprintf("case field %s is not a text: %v", k, c[k]))
+	}
+	return s
 }
 
 func ShapeRun(in any) any {
-	s := in.(shapeIn)
+	s, ok := in.(shapeIn)
+	if !ok {
+		return nil
+	}
 	gs, err := s.ts.Shape(s.font, s.text, s.opt)
 	if err != nil {
 		return nil
@@ -46,9 +60,8 @@ type subsetIn struct {
 	glyphs []typeset.GID
 }
 
-// PrepareSubset finds the case's font and glyphs; SubsetRun cuts the subset (glyph indices kept).
 func PrepareSubset(c map[string]any) any {
-	f, err := fonts.Font(c["font"].(string))
+	f, err := fonts.Font(Str(c, "font"))
 	if err != nil {
 		panic(err)
 	}
@@ -56,7 +69,10 @@ func PrepareSubset(c map[string]any) any {
 }
 
 func SubsetRun(in any) any {
-	s := in.(subsetIn)
+	s, ok := in.(subsetIn)
+	if !ok {
+		return nil
+	}
 	b, err := typeset.Subset(s.font, s.glyphs)
 	if err != nil {
 		return nil
@@ -64,16 +80,18 @@ func SubsetRun(in any) any {
 	return Subsetted{Font: b, Index: func(g typeset.GID) typeset.GID { return g }}
 }
 
-// Subsetted is a subset and where each glyph of the full font went in it.
 type Subsetted struct {
 	Font  []byte
 	Index func(typeset.GID) typeset.GID
 }
 
-// Glyphs reads a subset case's glyph indices.
 func Glyphs(c map[string]any) []typeset.GID {
 	var out []typeset.GID
-	for _, g := range c["glyphs"].([]any) {
+	gs, ok := c["glyphs"].([]any)
+	if !ok {
+		panic("case field glyphs is not a list")
+	}
+	for _, g := range gs {
 		n, err := strconv.Atoi(fmt.Sprint(g))
 		if err != nil {
 			panic(err)

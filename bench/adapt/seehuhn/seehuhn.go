@@ -25,7 +25,7 @@ var parsed sync.Map
 
 func read(name string) *sfnt.Font {
 	if f, ok := parsed.Load(name); ok {
-		return f.(*sfnt.Font)
+		return f.(*sfnt.Font) //nolint:forcetypeassert // the map holds only fonts
 	}
 	files, err := fonts.Files()
 	if err != nil {
@@ -39,10 +39,10 @@ func read(name string) *sfnt.Font {
 	return f
 }
 
-// Prepare reads the case's font (outside the timing, as typeset.ParseFont is for the own candidate).
+// Prepare reads the case's font (outside the timing, as typeset.ParseFont is for the own candidate). (github.com/ZhijieGears/devkit/go v0.17.0 bench: preparation is not timed)
 func Prepare(c map[string]any) any {
 	gs := own.Glyphs(c)
-	x := in{font: read(c["font"].(string)), glyphs: []glyph.ID{0}, index: map[typeset.GID]typeset.GID{0: 0}}
+	x := in{font: read(own.Str(c, "font")), glyphs: []glyph.ID{0}, index: map[typeset.GID]typeset.GID{0: 0}}
 	for _, g := range gs {
 		if _, ok := x.index[g]; !ok {
 			x.index[g] = typeset.GID(len(x.glyphs))
@@ -52,9 +52,11 @@ func Prepare(c map[string]any) any {
 	return x
 }
 
-// Run cuts and writes the subset.
 func Run(v any) any {
-	x := v.(in)
+	x, ok := v.(in)
+	if !ok {
+		return nil
+	}
 	sub, err := x.font.Subset(x.glyphs)
 	if err != nil {
 		return nil
@@ -78,7 +80,7 @@ func SubsetMatches(got any, c map[string]any) bool {
 	if err != nil {
 		return false
 	}
-	full := read(c["font"].(string))
+	full := read(own.Str(c, "font"))
 	for _, g := range own.Glyphs(c) {
 		ng := glyph.ID(s.Index(g))
 		if int(ng) >= sub.NumGlyphs() || sub.GlyphWidth(ng) != full.GlyphWidth(glyph.ID(g)) || sub.GlyphBBox(ng) != full.GlyphBBox(glyph.ID(g)) {

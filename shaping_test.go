@@ -15,7 +15,7 @@ import (
 	"github.com/ZhijieGears/report/typeset"
 )
 
-// bundledFonts reads every font of the installed font raw files by its file name in the archive.
+// bundledFonts reads every font of the installed font raw files by its file name in the archive. (./gear.yaml, data)
 func bundledFonts(t *testing.T, dir string) map[string]*typeset.Font {
 	t.Helper()
 	out := map[string]*typeset.Font{}

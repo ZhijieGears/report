@@ -1,16 +1,15 @@
 # report
 
+报表排成 PDF。`renderReport` 按一份报表定义与数据的行排带区报表（标题、页眉页脚、每页重复的列头、多层分组的组头组尾与合计、明细、汇总、第 N 页共 M 页）或列来自数据的交叉表；`renderOverprint` 按预印纸的坐标（毫米）写字段，用来套打发票、支票、运单。定义是数据：值只有数据的字段、固定的文字、一组固定的合计（sum、count、avg、min、max，可按报表、分组、页、累计）与页码页数，没有表达式；要算的事先算好放进数据。错误分两类（`retryable`）：定义或数据不合（`report.invalid_definition`、`report.invalid_data`，带 JSON Pointer）、超过限额（`report.too_large`）永远不会成；时间预算用完（`gear.timeout`）可以重试。
+
 - 契约：[`contract/openapi.yaml`](contract/openapi.yaml)；清单：[`gear.yaml`](gear.yaml)。改了契约后跑 `go generate ./gen/...`，再 `go mod tidy`：骨架没有操作，`gen/` 不引用 `github.com/go-faster/errors` 与 `github.com/go-faster/jx`，它们在 `go.mod` 里是 `// indirect`；第一个操作生成后 `gen/` 直接引用它们，`go mod tidy` 把它们改成直接依赖，不提交这一步 gearcheck 的整洁检查就失败。
 - 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`）。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项（`a_text:a` 把用例的 `a_text` 放进那一项的 `a`，用例里没有的字段不放进那一项；只写一个不带 `:` 的字段时，那一项就是这个字段的值本身），其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。`note` 是用例的说明，不参与比较。用例里的数读成 `json.Number`，保留原文（`1.10` 不变成 `1.1`）原样发出；结果与用例按数值精确比、不按写法（`1.1` 等于 `1.10`，超出 float64 精度的整数也分得开）；结果只能近似时（浮点计算、迭代求解），期望的对象里写 `tolerance`（相对容差，一个数），这个对象自己那一层两边都是数的字段（JSON 数，或两边都是写成数的字符串）在 |实际−期望| ≤ 容差×|期望| 时算相等，嵌套的对象照样精确比，结果里出现 `tolerance` 算不等——读与比只在 `internal/casejson`，`gear_test.go` 与 `bench/` 都用它。同一组 `params` 的用例合成一批发出，超过契约里那个字段的 `maxItems` 时分成几批。
 - Go：`github.com/ZhijieGears/report`；`report.New(数据目录, 配置)` 实现生成的 `gen.Handler`，`Open`、`Handler`、`Manifest` 与 `New` 的签名每个 Gear 都一样（没有数据的也收数据目录、不用它；gearcheck 核对），launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
 - 单独运行：`gear-report serve --socket PATH` 或 `--port N`，有数据时加 `--data DIR`，有模型时加 `--models DIR`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
 - 每个期望值写明出处（launchpad `gears/README.md` 2.4 节）：每个用例的 `source` 是外部出处的网址（`https://…`：法规或官方的例题、官方计算器的输出、标准的测试向量），或 `reference`（`tests/make/` 的参照实现算出、或 `tests/sources/` 下存的参照输出，两者至少有一个）；实现回显的字段（例如所用规则的版本）列在文件的 `echo` 里，不参与比较；结果里嵌套的字段写成路径（`symbols.position`，经过列表时对每一项）。`TestCaseSources` 查每个用例都写了。
-- 要靠构建标签才编进来的部分（默认不该编进来的：要专利许可的编解码，例如 image 的 `heic`；要 C 库的）：标签写进 `gear.yaml` 的 `build_tags`。用例里写 `without: {<标签>: {<字段>: <没编进它时的期望值>, …}}`，值为 `null` 的字段那时不出现；带这个标签编译的测试文件里写 `func init() { casejson.Built["<标签>"] = true }`。`gear_test.go` 与 `bench/cases` 读用例时按这次编进了哪些换上对应的期望值。gearcheck 核对代码里用到的标签（`//go:build` 与 `casejson.Built` 的键）正是 `build_tags` 声明的，并对每个标签多跑一轮 lint 与测试（devkit 的 README），Gear 自己不写再跑一遍测试的代码；标签要 C 库时，`ci.yml` 给 `go-gear.yml` 加 `apt-packages: <Ubuntu 包名>`。
 - `tests/make/`：程序生成的用例的生成器与参照实现，一个 Go 的 `main` 包：`go run ./tests/make <目录>` 把它生成的文件按在 `tests/` 下的相对路径（`cases/<操作>.json`、`sources/…`）写进那个目录；`TestGeneratedCasesAreCurrent` 重新生成、逐字节比提交的文件，CI 里随测试一起跑；它不能导入被测的实现（模块里只许 `internal/casejson`），否则写进去的是实现回显。改了生成器后跑 `go run ./tests/make tests` 再提交。没有 `tests/make/` 时这项不跑。
 - 加载单位（数据包、原始文件、模型与从代码或数据建出来的东西）在 `New` 里登记进 `gearkit.Units`，默认启动时加载，配置的 `lazy` 改成第一次用到时（只由项目选）。测试在启动时加载的方式下跑全部用例；懒加载只验证两件事（launchpad `gears/README.md` 2.5 节）：`gear_test.go` 的 `unitCase` 给每个单位指定一条用到它的用例（文件与 `note`），`TestLazyUnitsLoadOnFirstUse` 在全懒的 Gear 上跑它，再让 8 个请求同时第一次用到它；CI 带 `-race`（`ci.yml` 的 `race: true`）。数据包与原始文件的构建程序在 `data/`：`go run ./data/build`（用法见 gearkit 的 README）。
-- 要存数据的 Gear（launchpad `gears/README.md` 2.2 节；接口见 gearkit 的 README“存的数据”）加这几处，不存的不写：`gear.yaml` 的 `database: {postgres: 16, extensions: […]}`；`migrations/` 下的 SQL 文件，`gear.go` 用 `//go:embed migrations/*.sql` 导出 `var Migrations embed.FS`，`New` 用 `database.Open` 打开 `Config.Database`；`cmd/gear-report/main.go` 的 `gearkit.Gear` 加 `Databases`；`gear_test.go` 的每个 Gear 用 `dbtest.New` 给自己的库，`bench/load` 与 `bench/` 里的程序用 `dbtest.Create`。
 - 测试用发布了的数据包，不在每次运行时重建数据或重新生成表：要从代码或来源建出来的，缓存在临时目录之外、以输入的哈希为键；生成的文件是不是最新的，只在 `TestGeneratedCasesAreCurrent` 里比一次（calendar 的整套测试由此从 28.9 s 降到 1.8 s）。
-- 比较分配次数的测试在 `-race` 下数不准（竞态检测时 `sync.Pool` 随机丢掉放回的对象）：这项比较放进一对文件，`//go:build !race` 的那份比，`//go:build race` 的那份只跳过这一项，其余照常跑。
 
 功能目录分给这个 Gear 的功能：
 
@@ -19,6 +18,51 @@
 
 每个功能做到了哪一步、依据哪些标准与法规、五类候选找到了什么、比过哪些、选了哪个：[`candidates.yaml`](candidates.yaml)（写法见 devkit 的 README）。
 
+
+## 操作
+
+| 操作 | 路径 | 做什么 |
+| --- | --- | --- |
+| `renderReport` | `/report` | 报表定义加数据（列与行，单元格都是文字：数是十进制写法，日期 `YYYY-MM-DD`，图片是 base64）排成 PDF；回答 PDF、页数与警告（`missing_glyph`、`text_clipped`、`barcode`、`image`，取值会增多） |
+| `renderOverprint` | `/overprint` | 表单（字段的框，毫米）、打印机的校准偏移与几张单子的值，一张一页；回答 PDF 与每个字段排成的字号、行与是否截断 |
+
+## 怎样排
+
+- **流式、内存有界**：行一条条经过（`ops.Rows`，契约里的行之外也能接别的来源）。每个带区实例排成一块，分页器只扣住一串要在一起的块（组头与前几行、末几行与组尾、保持在一起的组），至多一页；更长的就照来照放。每页写完就把内容流交给输出（`internal/pdf`），只留下页对象的编号。`TestBoundedMemory`：两万行（508 页）与十万行（2539 页）的存活堆一样大（约 66 MB，大多是解析好的字体）。
+- **后来才知道的值**：页数、组头里的组合计、标题与页眉里的报表合计、页眉里的本页合计画成表单 XObject（ISO 32000-1 8.10），页面现在就引用它，值知道了再写出它的内容；这样的文字不能撑高带区，放不下就截。
+- **分页规则**：带区不跨页；放不下就换页；`keep_together` 的组放得下一页就不拆；`orphans` 行之内不让组头独自留在页脚，`widows` 行之内不让组的最后几行独自到新页；`new_page` 每组从新页起；`repeat_header` 的组头在续页的顶上重画。规则写在契约里，`tests/make` 照它独立算出期望的每一页。
+- **同样的请求，同样的字节**：不写日期；文件标识是内容的 SHA-256；字体子集的标签由字形算出；压缩用 Go 1.27.5 的 zlib。
+- **数与日期**：数、百分数、金额按 CLDR 48（`internal/numfmt`，由 cldr-json 48.0.0 生成的常量表，银行家舍入）；日期交给 calendar 这个 Gear 的 `formatDateText`（`needs`），一件事只在一处做。条码交给 barcode 这个 Gear 编码（`encodeLinear`、`encodeMatrix`），这里把模块画成矢量矩形。图表由调用方先用 chart 这个 Gear 画成 PNG，作为 `images` 里的一张图交来。
+- **限额**（不可信的定义与数据）：20 万行、1 万页、8 层分组、每格 1 万个字符、交叉表 1000 列与 100 万格、每张图 2500 万像素；时间预算每 256 行查一次。
+
+## 排版层：`typeset`
+
+`typeset` 是给 report、pdf、chart、printcmd 共用的排版，先放在这里，不带报表的任何类型，可以整个搬成共用库：
+
+- **字体**：读 TrueType 与 OpenType（go-text/typesetting v0.3.5 的解析），度量取 hhea（或 OS/2 的 USE_TYPO_METRICS），字体集合按顺序回退：字体缺的字取集合里第一个有它、字重与斜体相同的字体。
+- **整形**：go-text/typesetting v0.3.5 的 HarfBuzz 移植。HarfBuzz 测试集的 aots 与 text-rendering-tests 372 条全过；随 Gear 的字体上 17 段文字与 HarfBuzz 15.0.0 逐个字形相同，只有 Noto Sans Arabic 里独立的 ة 与 ن 两处不同（[`tests/sources/harfbuzz/gotext-differs.json`](tests/sources/harfbuzz/gotext-differs.json)：go-text 不按 ccmp 拆成无点字母加点，用字体里合成的字形）。
+- **双向与断行**：UAX 9 用 [`typeset/internal/bidi`](typeset/internal/bidi)，是 go-text 的 bidi 拷贝，补上逐字的嵌入层级（原包的游程只带方向的奇偶，嵌套三层以上显示顺序错），Unicode 17.0 的 BidiCharacterTest 全过；UAX 14 用 go-text 的 segmenter，LineBreakTest 全过；整词放不下时在字素簇处断。泰文、老挝文、高棉文、缅甸文没有词典断行（UAX 14 的 SA 类按字母处理），长句只在空格与字素簇处断。
+- **子集**：TrueType 的子集保留原字形编号（ISO 32000-1 9.7.4.2 的 CIDToGIDMap Identity），页面在子集切出之前就能写；CFF 轮廓的字体报错。
+
+## 字体
+
+六个原始文件，都是 OFL-1.1，许可证随包，各是一个加载单位；`fonts` 单位把它们排成一个集合，回退的顺序是 Liberation（拉丁、希腊、西里尔）、Noto Sans SC、Arabic、Hebrew、Thai、Devanagari：
+
+| 原始文件 | 内容 | 与别的 Gear |
+| --- | --- | --- |
+| `liberation` | Liberation Sans、Serif、Mono 2.1.5，四种字形 | 与 chart、pdf 的同名文件逐字节相同 |
+| `noto-sans-sc` | Noto Sans SC 2.004 在字重 400 的静态实例（TrueType） | 与 pdf 的同名文件逐字节相同 |
+| `noto-sans-arabic`、`noto-sans-hebrew` | Noto Sans Arabic 2.013、Hebrew 3.001，常规与粗体 | 与 chart 的同名文件逐字节相同 |
+| `noto-sans-thai`、`noto-sans-devanagari` | Noto Sans Thai 2.002、Devanagari 2.007，常规与粗体 | 新的 |
+
+`sans-serif`、`serif`、`monospace` 对应 Liberation 的三族。中文没有粗体（Noto Sans SC 只带字重 400）。没有字体的字（表情符号等）画成缺字框，报 `missing_glyph`。Noto Sans SC 解析后约占 35 MB 堆（go-text 在解析时读进全部字形），是加载最重的单位。
+
+## 用例怎样核对
+
+- `tests/cases/` 的期望值由 [`tests/make`](tests/make) 照契约的规则写出：每页读回的文字（pdftotext 按行分组，测试里才用）、页数、警告、套打的字号与行；分页由那里独立写的参照算出，字宽取字体的步进（Liberation Mono 每字 1229/2048 em，Noto Sans SC 的表意字 1 em）。
+- **差分参照**：Typst 0.15.1 照 [`tests/sources/typst/grouped.typ`](tests/sources/typst/grouped.typ) 排同一份分组报表，页数、每页的词与次序相同，每个词的左边在 0.5 pt 内、基线在 1 pt 内（`TestMatchesTypst`）；ICU 78.3 写的 5922 个数（[`tests/sources/icu/numbers.json`](tests/sources/icu/numbers.json)，只有 fr-CH 的分组符号照 CLDR）；HarfBuzz 15.0.0 的整形（[`tests/sources/harfbuzz/bundled.json`](tests/sources/harfbuzz/bundled.json)）。
+- **行为**：同样的请求同样的字节、十万行的内存有界、时间预算用完回 `gear.timeout`、恶意与错误的定义和数据（多出的单元格、不合格式的数、超过页数与交叉表的列）、套打的位置按毫米核对（`TestOverprintPositionsInMillimetres`）。
+
 ## 候选与选择
 
 用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`；报“可以测了”之前跑 `gearbench -check <部分名>…`。`bench/` 的分工：
@@ -26,14 +70,36 @@
 - `bench/cases`：每个部分的用例，`Sources[<部分名>] = cases.Source{…}`：`File` 是 `tests/cases/` 下的文件，`Select` 从中挑；要靠程序生成的（太大不便提交，或由参数造出来）写 `Generate`，接在选出的之后，只用生成的时不写 `File`。
 - `bench/adapt/<候选>`：每个候选怎样调，`Prepare(用例) 输入` 与 `Run(输入) 结果`。把用例变成候选要的输入（编码、组请求、建对象）都放在 `Prepare` 里：每个用例只做一次、在计时之外，计时的只有 `Run`；不要在 `Run` 里再按用例内容找缓存。
 - `bench/compare/parts.go`：每个部分的 `Part`，列出候选（`Name`、`Footprint`、它的 `Prepare` 与 `Run`；没通过适配、不计时的候选不写 `Footprint`，只跑正确性测试，`bench/list` 照样列出它、程序名留空）；结果不能按 JSON 原样比的（像素、有损编码）写 `Check`，代替原样比较。
-- `bench/footprint/<程序>/main.go`：只有一行 `measure.Run(<部分名>, <候选>.Prepare, <候选>.Run)`，`baseline` 是 `measure.Run("", nil, nil)`；经 cgo 在 C 的堆上分配的候选用 `cheap.RunC`（`bench/footprint/measure/cheap`，把 glibc `mallinfo2` 量到的 C 堆的增长加进读数，只有它要 C 编译器；没有这种候选的 Gear 删掉 `cheap/`，别的不用改）。`measure` 带着每个程序共有的部分（Gear 的 `gen`、读用例），所以 `baseline` 不会比候选重；测试守着每个程序都从 `measure` 起。
+- `bench/footprint/<程序>/main.go`：只有一行 `measure.Run(<部分名>, <候选>.Prepare, <候选>.Run)`，`baseline` 是 `measure.Run("", nil, nil)`。`measure` 带着每个程序共有的部分（Gear 的 `gen`、读用例），所以 `baseline` 不会比候选重；测试守着每个程序都从 `measure` 起。
 - `bench/load`：量加载（`gearbench -load`）：装上已发布的数据包，项目提供的表（`gear.yaml` 的 `provided`）从 `tests/data/<表>.csv` 的样例行建出来。
-- 别的语言按原生方式量的候选列在 `bench/native.yaml`。
+- 别的语言按原生方式量的候选列在 `bench/native.yaml`：harfrust（`bench/harfrust-native`，Rust，`run.sh` 用 `bench/fonts.sh` 从 gearkit 的缓存解出同样的字体）。
+
+现在的结论（每个候选的适配与理由在 `candidates.yaml`，各部分都还在比，没有合进 `main`）：
+
+- banded、crosstab、overprint、numbers、lines：只有自己写的通过适配，不测。别的报表引擎要么许可不能用（JasperReports、BIRT）、要么要另起 JVM、.NET 或 Node.js 的服务、要么整份文档在内存里排（Typst、ReportLab、WeasyPrint、maroto、okage 与 krilla 的 PDF 写出），过不了有界内存的用例；Go 的 PDF 库（gopdf、fpdf、maroto）不整形，复杂文字的用例过不了。Typst 当差分参照。
+- shaping：自己写（go-text）17/17（含两处已知的不同）与 harfrust（原生）17/17 都可计时。harfrust 与 HarfBuzz 逐个字形相同，若原生明显更快，下一步量它编成 WebAssembly 的交付形态（每个实例要带一份字体）。
+- subset：自己写与 seehuhn sfnt 都 9/9，可计时。seehuhn 重新编号字形，用它就要等子集切出再写页面的内容流，流式写 PDF 时代价大，即使更快也要把这点算进适配。
+
+## 共用库
+
+`typeset` 现在就能搬成共用库 `typeset`（一个仓库，Go 模块）：它只依赖 go-text/typesetting 与标准库，不知道报表与 PDF。搬过去之后：
+
+- **pdf**：盖章、表单的值、大字版与 PDF/A 转换里的文字改由它排，阿拉伯文、希伯来文、天城文、泰文得到整形与双向排序（现在 pdf 只按 cmap 一字一形）；它自己的 TrueType 子集（只收 glyf，重新编号）换成这里保留编号的那一个，可以流式写；ActualText 的写法一起搬。
+- **chart**：现在用 okage（usvg 的移植）量与画文字，按 vl-convert 的结果核对，换不换要比画出的图；可以先只把字体集合与回退规则统一。
+- **printcmd**：阿拉伯文、希伯来文先经 `Layout` 排成显示顺序与连写的字形，再交给打印机。
+
+## 已知的差距
+
+- 泰文等东南亚文字的词典断行没有做（ICU 的词典是 Unicode 许可）。
+- 带区比一页还高时截到一页，不跨页续排。
+- 只收 TrueType 轮廓的字体；项目自带的 CFF（OTF）字体要先转成 TrueType。
+- PDF/A 还没有做（要 XMP 元数据与 sRGB 的输出意图）。
+- 大数据现在在请求的 JSON 里（契约的上限二十万行）；怎样不经 JSON 交来大量的行，与 dataprep 的第 2 个问题是同一件事，还没有定。
 
 ## 版本
 
-Go 1.27.5。
+Go 1.27.5；gearkit go v0.10.0；go-text/typesetting v0.3.5；cldr-json 48.0.0。
 
 ## 许可证
 
-Apache-2.0。
+Apache-2.0。`typeset/internal/bidi` 拷自 go-text/typesetting v0.3.5（Unlicense OR BSD-3-Clause，`typeset/internal/bidi/LICENSE.txt`）；`typeset/testdata/harfbuzz` 是 HarfBuzz 测试集里的 aots（Apache-2.0，Adobe）与 text-rendering-tests（Apache-2.0，Unicode；Noto 字体 OFL-1.1）。

@@ -1,5 +1,5 @@
 // Package fonts gives the bench the Gear's bundled fonts by their file names in the raw files, installed by
-// gearkit from gear.yaml into the user cache directory, and the repository's root.
+// gearkit from gear.yaml into the user cache directory, and the repository's root. (./gear.yaml, data)
 package fonts
 
 import (
@@ -19,7 +19,6 @@ import (
 	"github.com/ZhijieGears/report/typeset"
 )
 
-// Root is the repository's root: the nearest directory up from the working one with gear.yaml.
 func Root() string {
 	dir, _ := os.Getwd()
 	for {
@@ -34,7 +33,6 @@ func Root() string {
 	}
 }
 
-// Files gives the bytes of every font of the raw files by file name.
 var Files = sync.OnceValues(func() (map[string][]byte, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
@@ -49,7 +47,7 @@ var Files = sync.OnceValues(func() (map[string][]byte, error) {
 	}
 	out := map[string][]byte{}
 	for _, name := range ops.FontFiles {
-		b, err := os.ReadFile(filepath.Join(dir, name+".tar")) //nolint:gosec // a file datapack.Install wrote
+		b, err := os.ReadFile(filepath.Join(dir, name+".tar"))
 		if err != nil {
 			return nil, err
 		}
@@ -74,7 +72,6 @@ var Files = sync.OnceValues(func() (map[string][]byte, error) {
 
 var parsed sync.Map
 
-// Font gives a font parsed by typeset, parsing it on its first use.
 func Font(name string) (*typeset.Font, error) {
 	if f, ok := parsed.Load(name); ok {
 		return f.(*typeset.Font), nil //nolint:forcetypeassert // the map holds only fonts
