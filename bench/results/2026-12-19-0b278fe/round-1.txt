@@ -1,0 +1,56 @@
+# power profile: performance (was performance)
+# go version go1.27.5 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 0b278fe; 2026-12-19T11:43:12Z
+# parts: shaping, lines; load: false; round 1 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/report/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/shaping/c0-12      	    8736	      2623 B/value	        22.00 allocs/value	      8377 cpu-ns/value	      8006 ns/value
+BenchmarkParts/shaping/c0-12      	    8458	      2623 B/value	        22.00 allocs/value	      8126 cpu-ns/value	      7772 ns/value
+BenchmarkParts/shaping/c0-12      	    8598	      2623 B/value	        22.00 allocs/value	      8413 cpu-ns/value	      8017 ns/value
+BenchmarkParts/shaping/c0-12      	    8604	      2623 B/value	        22.00 allocs/value	      8326 cpu-ns/value	      7942 ns/value
+BenchmarkParts/shaping/c0-12      	    8833	      2623 B/value	        22.00 allocs/value	      8338 cpu-ns/value	      7951 ns/value
+BenchmarkParts/shaping/c1-12      	   12866	      1928 B/value	        48.82 allocs/value	      5723 cpu-ns/value	      5410 ns/value
+BenchmarkParts/shaping/c1-12      	   13144	      1928 B/value	        48.82 allocs/value	      5659 cpu-ns/value	      5322 ns/value
+BenchmarkParts/shaping/c1-12      	   13134	      1928 B/value	        48.82 allocs/value	      5651 cpu-ns/value	      5330 ns/value
+BenchmarkParts/shaping/c1-12      	   12748	      1928 B/value	        48.82 allocs/value	      5779 cpu-ns/value	      5459 ns/value
+BenchmarkParts/shaping/c1-12      	   12651	      1928 B/value	        48.82 allocs/value	      5842 cpu-ns/value	      5519 ns/value
+BenchmarkParts/shaping/c2-12      	     574	     28959 B/value	       338.8 allocs/value	    121282 cpu-ns/value	    116606 ns/value
+BenchmarkParts/shaping/c2-12      	     588	     28959 B/value	       338.8 allocs/value	    121411 cpu-ns/value	    116677 ns/value
+BenchmarkParts/shaping/c2-12      	     594	     28959 B/value	       338.8 allocs/value	    120969 cpu-ns/value	    116262 ns/value
+BenchmarkParts/shaping/c2-12      	     574	     28959 B/value	       338.8 allocs/value	    123171 cpu-ns/value	    118508 ns/value
+BenchmarkParts/shaping/c2-12      	     578	     28959 B/value	       338.8 allocs/value	    120803 cpu-ns/value	    116023 ns/value
+BenchmarkParts/lines/c0-12        	     100	      3037 B/value	        21.05 allocs/value	     46024 cpu-ns/value	     45818 ns/value
+BenchmarkParts/lines/c0-12        	     100	      3037 B/value	        21.05 allocs/value	     45555 cpu-ns/value	     45138 ns/value
+BenchmarkParts/lines/c0-12        	     100	      3037 B/value	        21.05 allocs/value	     45713 cpu-ns/value	     45315 ns/value
+BenchmarkParts/lines/c0-12        	     110	      3037 B/value	        21.05 allocs/value	     44584 cpu-ns/value	     44246 ns/value
+BenchmarkParts/lines/c0-12        	     100	      3037 B/value	        21.05 allocs/value	     45711 cpu-ns/value	     45366 ns/value
+BenchmarkParts/lines/c1-12        	     529	      1202 B/value	         6.967 allocs/value	      9185 cpu-ns/value	      9010 ns/value
+BenchmarkParts/lines/c1-12        	     520	      1202 B/value	         6.967 allocs/value	      9472 cpu-ns/value	      9302 ns/value
+BenchmarkParts/lines/c1-12        	     523	      1202 B/value	         6.967 allocs/value	      9398 cpu-ns/value	      9216 ns/value
+BenchmarkParts/lines/c1-12        	     517	      1202 B/value	         6.967 allocs/value	      9268 cpu-ns/value	      9079 ns/value
+BenchmarkParts/lines/c1-12        	     528	      1202 B/value	         6.967 allocs/value	      9386 cpu-ns/value	      9218 ns/value
+PASS
+ok  	github.com/ZhijieGears/report/bench/compare	29.783s
+native	shaping	harfrust	mem 13147427
+native	shaping	harfrust	value 4257 4259 8827
+native	shaping	harfrust	value 4464 4456 8827
+native	shaping	harfrust	value 4400 4400 8827
+native	shaping	harfrust	value 4359 4354 8827
+native	shaping	harfrust	value 4409 4403 8827
+native	shaping	harfrust	cases 17/17
+native	lines	ICU4X	mem 527535
+native	lines	ICU4X	value 10457 10451 1510
+native	lines	ICU4X	value 10560 10555 1510
+native	lines	ICU4X	value 10451 10446 1510
+native	lines	ICU4X	value 10623 10618 1510
+native	lines	ICU4X	value 10443 10435 1510
+native	lines	ICU4X	cases 231/244
+footprint baseline heap_bytes 598288
+footprint own-shaping heap_bytes 37177680
+footprint gotext-shaping heap_bytes 61962792
+footprint textshape-shaping heap_bytes 23207504
+footprint own-lines heap_bytes 24062344
+footprint gotext-lines heap_bytes 673328
+# other programs used 0.58 cores during the round

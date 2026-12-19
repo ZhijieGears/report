@@ -1,0 +1,48 @@
+# power profile: performance (was performance)
+# go version go1.27.5 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 0b278fe; 2026-12-19T11:43:45Z
+# parts: shaping, lines; load: false; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/report/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/shaping/c0-12      	    8702	      2623 B/value	        22.00 allocs/value	      8385 cpu-ns/value	      8018 ns/value
+BenchmarkParts/shaping/c0-12      	    8709	      2623 B/value	        22.00 allocs/value	      8118 cpu-ns/value	      7744 ns/value
+BenchmarkParts/shaping/c0-12      	    7371	      2623 B/value	        22.00 allocs/value	      8522 cpu-ns/value	      8068 ns/value
+BenchmarkParts/shaping/c0-12      	    8563	      2623 B/value	        22.00 allocs/value	      8440 cpu-ns/value	      8052 ns/value
+BenchmarkParts/shaping/c0-12      	    8680	      2623 B/value	        22.00 allocs/value	      8474 cpu-ns/value	      8080 ns/value
+BenchmarkParts/shaping/c1-12      	   12970	      1928 B/value	        48.82 allocs/value	      5737 cpu-ns/value	      5411 ns/value
+BenchmarkParts/shaping/c1-12      	   12618	      1928 B/value	        48.82 allocs/value	      5897 cpu-ns/value	      5561 ns/value
+BenchmarkParts/shaping/c1-12      	   12984	      1928 B/value	        48.82 allocs/value	      5790 cpu-ns/value	      5459 ns/value
+BenchmarkParts/shaping/c1-12      	   13188	      1928 B/value	        48.82 allocs/value	      5640 cpu-ns/value	      5321 ns/value
+BenchmarkParts/shaping/c1-12      	   12956	      1928 B/value	        48.82 allocs/value	      5748 cpu-ns/value	      5406 ns/value
+BenchmarkParts/shaping/c2-12      	     566	     28959 B/value	       338.8 allocs/value	    122973 cpu-ns/value	    118257 ns/value
+BenchmarkParts/shaping/c2-12      	     585	     28959 B/value	       338.8 allocs/value	    121498 cpu-ns/value	    116856 ns/value
+BenchmarkParts/shaping/c2-12      	     559	     28959 B/value	       338.8 allocs/value	    125692 cpu-ns/value	    120531 ns/value
+BenchmarkParts/shaping/c2-12      	     584	     28959 B/value	       338.8 allocs/value	    123677 cpu-ns/value	    119143 ns/value
+BenchmarkParts/shaping/c2-12      	     559	     28959 B/value	       338.8 allocs/value	    123883 cpu-ns/value	    119122 ns/value
+BenchmarkParts/lines/c0-12        	     100	      3037 B/value	        21.05 allocs/value	     44948 cpu-ns/value	     44746 ns/value
+BenchmarkParts/lines/c0-12        	     100	      3037 B/value	        21.05 allocs/value	     47966 cpu-ns/value	     47632 ns/value
+BenchmarkParts/lines/c0-12        	      99	      3037 B/value	        21.05 allocs/value	     48680 cpu-ns/value	     48179 ns/value
+BenchmarkParts/lines/c0-12        	      94	      3037 B/value	        21.05 allocs/value	     48400 cpu-ns/value	     48003 ns/value
+BenchmarkParts/lines/c0-12        	     100	      3037 B/value	        21.05 allocs/value	     46806 cpu-ns/value	     46487 ns/value
+BenchmarkParts/lines/c1-12        	     534	      1202 B/value	         6.967 allocs/value	      9376 cpu-ns/value	      9211 ns/value
+BenchmarkParts/lines/c1-12        	     525	      1202 B/value	         6.967 allocs/value	      9270 cpu-ns/value	      9092 ns/value
+BenchmarkParts/lines/c1-12        	     511	      1202 B/value	         6.967 allocs/value	      9353 cpu-ns/value	      9179 ns/value
+BenchmarkParts/lines/c1-12        	     535	      1202 B/value	         6.967 allocs/value	      9243 cpu-ns/value	      9063 ns/value
+BenchmarkParts/lines/c1-12        	     517	      1202 B/value	         6.967 allocs/value	      9286 cpu-ns/value	      9098 ns/value
+PASS
+ok  	github.com/ZhijieGears/report/bench/compare	29.728s
+native	shaping	harfrust	value 4215 4218 8827
+native	shaping	harfrust	value 4326 4326 8827
+native	shaping	harfrust	value 4291 4283 8827
+native	shaping	harfrust	value 4334 4334 8827
+native	shaping	harfrust	value 4321 4321 8827
+native	shaping	harfrust	cases 17/17
+native	lines	ICU4X	value 10249 10244 1510
+native	lines	ICU4X	value 10496 10485 1510
+native	lines	ICU4X	value 10339 10335 1510
+native	lines	ICU4X	value 10558 10547 1510
+native	lines	ICU4X	value 10318 10313 1510
+native	lines	ICU4X	cases 231/244
+# other programs used 0.75 cores during the round
