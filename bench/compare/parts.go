@@ -6,8 +6,11 @@ import (
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
+	"github.com/ZhijieGears/report/bench/adapt/gotext"
 	"github.com/ZhijieGears/report/bench/adapt/own"
 	"github.com/ZhijieGears/report/bench/adapt/seehuhn"
+	"github.com/ZhijieGears/report/bench/adapt/tdewolff"
+	"github.com/ZhijieGears/report/bench/adapt/textshape"
 	"github.com/ZhijieGears/report/bench/cases"
 	"github.com/ZhijieGears/report/internal/casejson"
 )
@@ -35,15 +38,24 @@ type Part struct {
 	Check      func(got any, k map[string]any) bool
 }
 
-// Parts: shaping compares the glyphs with HarfBuzz 15.0.0's (shapingMatches); subset checks the outlines kept.
-// harfrust, the other shaping candidate, is measured natively (bench/native.yaml).
+// Parts: shaping compares the glyphs with HarfBuzz 15.0.0's (shapingMatches); subset checks the outlines kept;
+// lines compares the break opportunities inside SA runs with ICU4C's (linesAgree). harfrust (shaping), subsetter
+// (subset) and ICU4X natively (lines) are measured natively (bench/native.yaml).
 var Parts = []Part{
 	{Name: "shaping", Check: shapingMatches, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-shaping", Prepare: own.PrepareShape, Run: own.ShapeRun},
+		{Name: "go-text", Footprint: "gotext-shaping", Prepare: gotext.PrepareShape, Run: gotext.ShapeRun},
+		{Name: "textshape", Footprint: "textshape-shaping", Prepare: textshape.PrepareShape, Run: textshape.ShapeRun},
 	}},
 	{Name: "subset", Check: seehuhn.SubsetMatches, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-subset", Prepare: own.PrepareSubset, Run: own.SubsetRun},
 		{Name: "seehuhn sfnt", Footprint: "seehuhn-subset", Prepare: seehuhn.Prepare, Run: seehuhn.Run},
+		{Name: "textshape", Footprint: "textshape-subset", Prepare: textshape.PrepareSubset, Run: textshape.SubsetRun},
+		{Name: "tdewolff font", Footprint: "tdewolff-subset", Prepare: tdewolff.Prepare, Run: tdewolff.Run},
+	}},
+	{Name: "lines", Check: linesAgree, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-lines", Prepare: own.PrepareBreaks, Run: own.BreaksRun},
+		{Name: "go-text", Footprint: "gotext-lines", Prepare: gotext.PrepareBreaks, Run: gotext.BreaksRun},
 	}},
 }
 

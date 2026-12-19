@@ -19,10 +19,32 @@ type Source struct {
 
 // Sources: shaping takes the texts of tests/sources/harfbuzz/bundled.json with HarfBuzz 15.0.0's glyphs; subset
 // cuts, from each bundled font, the glyphs of a sample text in its script (and for Noto Sans SC the 3000 first
-// ideographs it maps), as a report's page or document uses them.
+// ideographs it maps), as a report's page or document uses them; lines takes the paragraphs of
+// tests/sources/icu/sa.json (the Universal Declaration of Human Rights in Thai, Lao, Khmer and Myanmar) that have
+// ICU4C 78.3 word boundaries inside their SA runs, with those boundaries.
 var Sources = map[string]Source{
 	"shaping": {Generate: shapingCases},
 	"subset":  {Generate: subsetCases},
+	"lines":   {Generate: linesCases},
+}
+
+func linesCases() []map[string]any {
+	b, err := os.ReadFile(filepath.Join(fonts.Root(), "tests", "sources", "icu", "sa.json"))
+	if err != nil {
+		panic(err)
+	}
+	var f struct{ Paragraphs []map[string]any }
+	if err := json.Unmarshal(b, &f); err != nil {
+		panic(err)
+	}
+	// A paragraph without a break inside its SA runs (a heading of one word) tests nothing.
+	var out []map[string]any
+	for _, p := range f.Paragraphs {
+		if bs, _ := p["breaks"].([]any); len(bs) > 0 {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func shapingCases() []map[string]any {

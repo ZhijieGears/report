@@ -1,0 +1,15 @@
+[package]
+name = "icu4x-native"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+icu_segmenter = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_properties = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+debug = false

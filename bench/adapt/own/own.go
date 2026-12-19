@@ -1,8 +1,10 @@
-// Package own runs the Gear's own implementation of the bench's parts: typeset's shaping (go-text/typesetting
-// v0.3.5's port of HarfBuzz) and subsetting.
+// Package own runs the Gear's own implementation of the bench's parts: typeset's shaping (harfrust 0.16.2 in the
+// engine module typeset.wasm, data/typeset), subsetting (typeset/subset.go) and line breaking (UAX #14 rules with
+// ICU4X 2.4's dictionaries for SA runs).
 package own
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 
@@ -24,8 +26,12 @@ func PrepareShape(c map[string]any) any {
 	if err != nil {
 		panic(err)
 	}
+	e, err := fonts.Engine()
+	if err != nil {
+		panic(err)
+	}
 	return shapeIn{
-		ts: typeset.New(typeset.NewCollection()), font: f, text: []rune(Str(c, "text")),
+		ts: typeset.New(typeset.NewCollection(), e), font: f, text: []rune(Str(c, "text")),
 		opt: typeset.ShapeOptions{Script: Str(c, "script"), Language: Str(c, "language")},
 	}
 }
@@ -43,7 +49,7 @@ func ShapeRun(in any) any {
 	if !ok {
 		return nil
 	}
-	gs, err := s.ts.Shape(s.font, s.text, s.opt)
+	gs, err := s.ts.Shape(context.Background(), s.font, s.text, s.opt)
 	if err != nil {
 		return nil
 	}
@@ -96,6 +102,32 @@ func Glyphs(c map[string]any) []typeset.GID {
 			panic(err)
 		}
 		out = append(out, typeset.GID(n))
+	}
+	return out
+}
+
+type breakIn struct {
+	ts   *typeset.Typesetter
+	text []rune
+}
+
+// PrepareBreaks takes the case's text; BreaksRun gives its line break opportunities (typeset.Typesetter.Breaks).
+func PrepareBreaks(c map[string]any) any {
+	e, err := fonts.Engine()
+	if err != nil {
+		panic(err)
+	}
+	return breakIn{ts: typeset.New(typeset.NewCollection(), e), text: []rune(Str(c, "text"))}
+}
+
+func BreaksRun(in any) any {
+	b, ok := in.(breakIn)
+	if !ok {
+		return nil
+	}
+	out, err := b.ts.Breaks(context.Background(), b.text)
+	if err != nil {
+		return nil
 	}
 	return out
 }

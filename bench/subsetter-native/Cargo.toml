@@ -1,0 +1,15 @@
+[package]
+name = "subsetter-native"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+subsetter = "=0.2.6"
+skrifa = "=0.42.1"
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+debug = false

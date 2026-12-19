@@ -33,6 +33,7 @@ func Root() string {
 	}
 }
 
+// Files gives the fonts of the raw files by their names in the archives, and the engine module as typeset.wasm.
 var Files = sync.OnceValues(func() (map[string][]byte, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
@@ -46,6 +47,9 @@ var Files = sync.OnceValues(func() (map[string][]byte, error) {
 		return nil, err
 	}
 	out := map[string][]byte{}
+	if out["typeset.wasm"], err = os.ReadFile(filepath.Join(dir, "typeset.wasm")); err != nil {
+		return nil, err
+	}
 	for _, name := range ops.FontFiles {
 		b, err := os.ReadFile(filepath.Join(dir, name+".tar"))
 		if err != nil {
@@ -87,3 +91,12 @@ func Font(name string) (*typeset.Font, error) {
 	parsed.Store(name, f)
 	return f, nil
 }
+
+// Engine is the Gear's typesetting engine (typeset.wasm), one instance, as the bench calls it from one goroutine.
+var Engine = sync.OnceValues(func() (*typeset.Engine, error) {
+	files, err := Files()
+	if err != nil {
+		return nil, err
+	}
+	return typeset.NewEngine(files["typeset.wasm"], 1)
+})

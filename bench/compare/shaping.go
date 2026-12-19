@@ -3,39 +3,12 @@ package compare
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
-	"sync"
-
-	"github.com/ZhijieGears/report/bench/adapt/fonts"
+	"unicode"
 )
 
-// differs reads tests/sources/harfbuzz/gotext-differs.json: where go-text/typesetting v0.3.5 shapes otherwise than
-// HarfBuzz 15.0.0, the glyphs of each.
-var differs = sync.OnceValue(func() map[string][2][][5]int {
-	b, err := os.ReadFile(filepath.Join(fonts.Root(), "tests", "sources", "harfbuzz", "gotext-differs.json"))
-	if err != nil {
-		panic(err)
-	}
-	var f struct {
-		Differs []struct {
-			Text             string
-			HarfBuzz, GoText [][5]int
-		}
-	}
-	if err := json.Unmarshal(b, &f); err != nil {
-		panic(err)
-	}
-	out := map[string][2][][5]int{}
-	for _, d := range f.Differs {
-		out[d.Text] = [2][][5]int{d.HarfBuzz, d.GoText}
-	}
-	return out
-})
-
-// shapingMatches compares a candidate's glyphs with HarfBuzz 15.0.0's in the case; the known glyphs of go-text's
-// difference count as equal to HarfBuzz's (tests/sources/harfbuzz/gotext-differs.json).
+// shapingMatches compares a candidate's glyphs with HarfBuzz 15.0.0's in the case (tests/sources/harfbuzz/bundled.json):
+// every glyph's index, cluster, advance and offsets.
 func shapingMatches(got any, k map[string]any) bool {
 	g, ok := got.([][5]int)
 	if !ok {
@@ -46,16 +19,41 @@ func shapingMatches(got any, k map[string]any) bool {
 	if err := json.Unmarshal(b, &want); err != nil {
 		return false
 	}
-	if slices.Equal(g, want) {
-		return true
-	}
-	d, ok := differs()[fmt.Sprint(k["text"])]
+	return slices.Equal(g, want)
+}
+
+// isSA reports the letters and marks of Thai, Lao, Khmer and Myanmar, the scripts of tests/sources/icu/sa.json
+// (Unicode 18.0).
+func isSA(r rune) bool {
+	return unicode.In(r, unicode.Thai, unicode.Lao, unicode.Khmer, unicode.Myanmar) && (unicode.IsLetter(r) || unicode.IsMark(r))
+}
+
+// linesAgree compares a candidate's break opportunities between two SA characters with ICU4C 78.3's word boundaries
+// there (tests/sources/icu/sa.json): at least 90% of each side's found by the other in the paragraph, as dictionaries
+// differ on a few words (typeset/sa_test.go holds the Gear to 97% over each language).
+func linesAgree(got any, k map[string]any) bool {
+	g, ok := got.([]int)
 	if !ok {
 		return false
 	}
-	i := slices.IndexFunc(want, func(x [5]int) bool { return x == d[0][0] })
-	if i < 0 || i+len(d[0]) > len(want) {
-		return false
+	text := []rune(fmt.Sprint(k["text"]))
+	want := map[int]bool{}
+	ws, _ := k["breaks"].([]any)
+	for _, w := range ws {
+		var i int
+		if _, err := fmt.Sscan(fmt.Sprint(w), &i); err != nil {
+			return false
+		}
+		want[i] = true
 	}
-	return slices.Equal(g, slices.Concat(want[:i], d[1], want[i+len(d[0]):]))
+	both, found := 0, 0
+	for _, i := range g {
+		if i > 0 && i < len(text) && isSA(text[i-1]) && isSA(text[i]) {
+			found++
+			if want[i] {
+				both++
+			}
+		}
+	}
+	return both*10 >= found*9 && both*10 >= len(want)*9
 }
