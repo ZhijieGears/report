@@ -48,6 +48,11 @@ func ParseFont(data []byte) (*Font, error) {
 	if err != nil {
 		return nil, err
 	}
+	for _, t := range []string{"head", "hhea", "hmtx", "maxp", "cmap"} {
+		if len(tables[t]) == 0 {
+			return nil, fmt.Errorf("%w: no %s table", ErrNotFont, t)
+		}
+	}
 	ld, err := ot.NewLoader(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrNotFont, err)
@@ -174,11 +179,6 @@ func tableDirectory(data []byte) (map[string][]byte, error) {
 			return nil, fmt.Errorf("%w: table %q outside the file", ErrNotFont, rec[:4])
 		}
 		out[string(rec[:4])] = data[off : off+length]
-	}
-	for _, t := range []string{"head", "hhea", "hmtx", "maxp", "cmap"} {
-		if len(out[t]) == 0 {
-			return nil, fmt.Errorf("%w: no %s table", ErrNotFont, t)
-		}
 	}
 	return out, nil
 }

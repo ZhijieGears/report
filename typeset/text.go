@@ -6,12 +6,12 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/go-text/typesetting/bidi"
-	"github.com/go-text/typesetting/font"
+		"github.com/go-text/typesetting/font"
 	"github.com/go-text/typesetting/harfbuzz"
 	"github.com/go-text/typesetting/language"
 	"github.com/go-text/typesetting/segmenter"
-	xbidi "golang.org/x/text/unicode/bidi"
+
+	"github.com/ZhijieGears/report/typeset/internal/bidi"
 )
 
 // Collection is the ordered set of fonts text is set in: a character the requested font lacks takes the first font
@@ -184,33 +184,52 @@ type shaped struct {
 func (s *shaper) layout(text string, st Style, dir Direction, width float64) Text {
 	var out Text
 	all := []rune(strings.ReplaceAll(text, "\t", " "))
-	s.seg.Init(all)
-	it := s.seg.LineIterator()
-	paraStart := 0
 	missing := map[rune]bool{}
+	paraStart := 0
 	var breaks []int
-	for it.Next() {
-		l := it.Line()
-		end := l.Offset + len(l.Text)
-		breaks = append(breaks, end)
-		if !l.IsMandatoryBreak && end < len(all) {
+	for _, b := range s.lineBreaks(all) {
+		breaks = append(breaks, b.At-paraStart)
+		if !b.Mandatory && b.At < len(all) {
 			continue
 		}
-		para := all[paraStart:end]
-		var paraBreaks []int
-		for _, b := range breaks {
-			paraBreaks = append(paraBreaks, b-paraStart)
-		}
-		if l.IsMandatoryBreak {
+		para := all[paraStart:b.At]
+		if b.Mandatory {
 			for len(para) > 0 && isBreakClass(para[len(para)-1]) {
 				para = para[:len(para)-1]
 			}
 		}
-		out.Lines = append(out.Lines, s.paragraph(para, paraBreaks, st, dir, width, missing, &out.Missing)...)
-		paraStart, breaks = end, nil
+		for i := range breaks {
+			breaks[i] = min(breaks[i], len(para))
+		}
+		out.Lines = append(out.Lines, s.paragraph(para, breaks, st, dir, width, missing, &out.Missing)...)
+		paraStart, breaks = b.At, nil
 	}
 	if len(all) == 0 || isBreakClass(all[len(all)-1]) {
 		out.Lines = append(out.Lines, Line{RTL: dir == RTL, Plain: true})
+	}
+	return out
+}
+
+// Break is a line break opportunity of UAX #14: a line may end before text[At]; Mandatory after a hard line break.
+type Break struct {
+	At        int
+	Mandatory bool
+}
+
+// LineBreaks gives the line break opportunities of a text by UAX #14 (go-text/typesetting v0.3.5 segmenter, which
+// passes Unicode 17.0's LineBreakTest.txt); the end of the text is always one.
+func LineBreaks(text []rune) []Break {
+	var s shaper
+	return s.lineBreaks(text)
+}
+
+func (s *shaper) lineBreaks(text []rune) []Break {
+	s.seg.Init(text)
+	it := s.seg.LineIterator()
+	var out []Break
+	for it.Next() {
+		l := it.Line()
+		out = append(out, Break{At: l.Offset + len(l.Text), Mandatory: l.IsMandatoryBreak})
 	}
 	return out
 }
@@ -235,19 +254,19 @@ func baseLevel(p []rune, dir Direction) bidi.Direction {
 	}
 	depth := 0
 	for _, r := range p {
-		props, _ := xbidi.LookupRune(r)
-		switch props.Class() {
-		case xbidi.LRI, xbidi.RLI, xbidi.FSI:
+		class, _ := bidi.LookupBidiClass(r)
+		switch class {
+		case bidi.BD_LRI, bidi.BD_RLI, bidi.BD_FSI:
 			depth++
-		case xbidi.PDI:
+		case bidi.BD_PDI:
 			if depth > 0 {
 				depth--
 			}
-		case xbidi.L:
+		case bidi.BD_L:
 			if depth == 0 {
 				return bidi.LeftToRight
 			}
-		case xbidi.R, xbidi.AL:
+		case bidi.BD_R, bidi.BD_AL:
 			if depth == 0 {
 				return bidi.RightToLeft
 			}
@@ -266,12 +285,7 @@ func (s *shaper) paragraph(p []rune, breaks []int, st Style, dir Direction, widt
 	s.runes = p
 	s.levels = s.levels[:0]
 	runs := s.bidi.Segment(p, base)
-	for i := range runs.NumRuns() {
-		r := runs.Run(i)
-		for range r.End - r.Start {
-			s.levels = append(s.levels, r.Level)
-		}
-	}
+	s.levels = append(s.levels, runs.Levels()...)
 	s.itemize(st, missing, order)
 	items := s.items(0, n, st, true)
 	s.adv = slices.Grow(s.adv[:0], n)[:n]
@@ -463,20 +477,15 @@ func (s *shaper) items(start, end int, st Style, whole bool) []item {
 	return out
 }
 
-// shape runs HarfBuzz's shaping (go-text/typesetting v0.3.5 harfbuzz) over text[from:to] at the font's units per
-// em, so positions come out in font units, then scales them to points; clusters are indices into the paragraph
-// (off is where text starts in it).
+// shape runs HarfBuzz's shaping over text[from:to] at the font's units per em, then scales the positions to
+// points; clusters are indices into the paragraph (off is where text starts in it).
 func (s *shaper) shape(text []rune, from, to, off int, level bidi.Level, sc language.Script, f *Font, st Style) []shaped {
-	b := s.buf
-	b.Clear()
-	b.Props.Direction = harfbuzz.LeftToRight
+	dir := LTR
 	if level%2 == 1 {
-		b.Props.Direction = harfbuzz.RightToLeft
+		dir = RTL
 	}
-	b.Props.Script = sc
-	b.Props.Language = language.NewLanguage(st.Language)
-	b.AddRunes(text, from, to-from)
-	b.Shape(s.hb(f), nil)
+	s.run(f, text, from, to, dir, sc, language.NewLanguage(st.Language), nil, 0, true)
+	b := s.buf
 	scale := st.Size / float64(f.upem)
 	out := make([]shaped, len(b.Info))
 	for i, info := range b.Info {
@@ -489,6 +498,82 @@ func (s *shaper) shape(text []rune, from, to, off int, level bidi.Level, sc lang
 		}, cluster: info.Cluster + off}
 	}
 	return out
+}
+
+// run shapes text[from:to] with the rest of text as context (HarfBuzz hb_buffer_add_utf32) into s.buf, by
+// go-text/typesetting v0.3.5's port of HarfBuzz. scale 0 is the font's units per em, so positions are font units.
+func (s *shaper) run(f *Font, text []rune, from, to int, dir Direction, sc language.Script, lang language.Language, features []harfbuzz.Feature, scale int32, removeIgnorables bool) {
+	b := s.buf
+	b.Clear()
+	switch dir {
+	case LTR:
+		b.Props.Direction = harfbuzz.LeftToRight
+	case RTL:
+		b.Props.Direction = harfbuzz.RightToLeft
+	}
+	b.Props.Script = sc
+	b.Props.Language = lang
+	if removeIgnorables {
+		b.Flags = harfbuzz.RemoveDefaultIgnorables
+	}
+	b.AddRunes(text, from, to-from)
+	b.GuessSegmentProperties()
+	h := s.hb(f)
+	h.XScale, h.YScale = int32(f.upem), int32(f.upem) //nolint:gosec // units per em fit 16 bits
+	if scale > 0 {
+		h.XScale, h.YScale = scale, scale
+	}
+	b.Shape(h, features)
+}
+
+// ShapeOptions are the settings of one run for Shape: its direction (Auto guesses it from the script), script
+// (ISO 15924, "" guesses it from the text), language (BCP 47), OpenType features in HarfBuzz's syntax ("liga",
+// "-kern", "test=2") and scale (0: the font's units per em); RemoveIgnorables drops default ignorable characters
+// instead of showing them as invisible glyphs.
+type ShapeOptions struct {
+	Direction        Direction
+	Script           string
+	Language         string
+	Features         []string
+	Scale            int
+	RemoveIgnorables bool
+}
+
+// ShapedGlyph is a glyph of a shaped run, in visual order: its index, the index in the text of the first
+// character of its cluster, and its advance and offset at the run's scale.
+type ShapedGlyph struct {
+	ID                 GID
+	Cluster            int
+	XAdvance, YAdvance int
+	XOffset, YOffset   int
+}
+
+// Shape shapes text in one font, as one run: what Layout does for each run of one font, script and direction.
+func (t *Typesetter) Shape(f *Font, text []rune, o ShapeOptions) ([]ShapedGlyph, error) {
+	var features []harfbuzz.Feature
+	for _, s := range o.Features {
+		ft, err := harfbuzz.ParseFeature(s)
+		if err != nil {
+			return nil, err
+		}
+		features = append(features, ft)
+	}
+	var sc language.Script
+	if o.Script != "" {
+		var err error
+		if sc, err = language.ParseScript(o.Script); err != nil {
+			return nil, err
+		}
+	}
+	s := t.pool.Get().(*shaper) //nolint:forcetypeassert // the pool holds only shapers
+	defer t.pool.Put(s)
+	s.run(f, text, 0, len(text), o.Direction, sc, language.NewLanguage(o.Language), features, int32(o.Scale), o.RemoveIgnorables) //nolint:gosec // a scale fits 32 bits
+	out := make([]ShapedGlyph, len(s.buf.Info))
+	for i, info := range s.buf.Info {
+		p := s.buf.Pos[i]
+		out[i] = ShapedGlyph{ID: GID(info.Glyph), Cluster: info.Cluster, XAdvance: int(p.XAdvance), YAdvance: int(p.YAdvance), XOffset: int(p.XOffset), YOffset: int(p.YOffset)} //nolint:gosec // as above
+	}
+	return out, nil
 }
 
 // line assembles a line from the items of p[start:end] in logical order: cluster texts, offsets, trailing white
@@ -549,30 +634,60 @@ func (s *shaper) line(items []item, start, end int, rtl bool) Line {
 }
 
 func reorder(items []item) {
-	if len(items) < 2 {
-		return
+	levels := make([]int, len(items))
+	for i, it := range items {
+		levels[i] = int(it.level)
 	}
-	hi, lo := bidi.Level(0), bidi.Level(127)
-	for _, it := range items {
-		hi = max(hi, it.level)
-		if it.level%2 == 1 {
-			lo = min(lo, it.level)
+	order := VisualOrder(levels)
+	vis := make([]item, len(items))
+	for i, k := range order {
+		vis[i] = items[k]
+	}
+	copy(items, vis)
+}
+
+// VisualOrder gives the order runs (or characters) of the given embedding levels are shown in, from the left
+// (UAX #9 L2: from the highest level to the lowest odd one, every sequence at that level or higher reversed).
+func VisualOrder(levels []int) []int {
+	order := make([]int, len(levels))
+	for i := range order {
+		order[i] = i
+	}
+	hi, lo := 0, 127
+	for _, l := range levels {
+		hi = max(hi, l)
+		if l%2 == 1 {
+			lo = min(lo, l)
 		}
 	}
 	for lvl := hi; lvl >= lo && lvl > 0; lvl-- {
-		for i := 0; i < len(items); {
-			if items[i].level < lvl {
+		for i := 0; i < len(order); {
+			if levels[order[i]] < lvl {
 				i++
 				continue
 			}
 			j := i
-			for j < len(items) && items[j].level >= lvl {
+			for j < len(order) && levels[order[j]] >= lvl {
 				j++
 			}
-			slices.Reverse(items[i:j])
+			slices.Reverse(order[i:j])
 			i = j
 		}
 	}
+	return order
+}
+
+// Levels resolves the embedding level of each character of one paragraph (UAX #9 up to L1, the paragraph taken as
+// one line; ./internal/bidi), and gives whether the paragraph is right-to-left (P2, P3 for Auto).
+func Levels(text []rune, dir Direction) ([]int, bool) {
+	base := baseLevel(text, dir)
+	var p bidi.Paragraph
+	runs := p.Segment(text, base)
+	out := make([]int, 0, len(text))
+	for _, l := range runs.Levels() {
+		out = append(out, int(l))
+	}
+	return out, base == bidi.RightToLeft
 }
 
 // Graphemes splits text into its extended grapheme clusters (UAX #29), the units a cut or a comb cell takes whole.

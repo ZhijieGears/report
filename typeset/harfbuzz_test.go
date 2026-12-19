@@ -1,0 +1,132 @@
+package typeset
+
+import (
+	"bufio"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// TestHarfBuzzSuites runs shaping tests of HarfBuzz's test suite (github.com/harfbuzz/harfbuzz test/shape/data, as
+// go-text/typesetting-utils keeps them): the Adobe OpenType test suite (aots, Apache-2.0) in full and those of
+// Unicode's text-rendering-tests (Apache-2.0, with Noto fonts under the OFL) that test GSUB, GPOS, kern, cmap and
+// Indic and Balinese shaping. Left out: variable fonts (GPOS-5: reports set static fonts) and the files HarfBuzz
+// itself disables (DISABLED there: rounding, non-Unicode cmaps). Each line is font;options;characters;expected
+// glyphs, as hb-shape writes them: names or indices, absolute positions @x,y when not zero.
+func TestHarfBuzzSuites(t *testing.T) {
+	ts := New(NewCollection())
+	files, _ := filepath.Glob(filepath.Join("testdata", "harfbuzz", "*", "tests", "*.tests"))
+	if len(files) == 0 {
+		t.Fatal("no test files")
+	}
+	fonts := map[string]*Font{}
+	n := 0
+	for _, path := range files {
+		f, err := os.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sc := bufio.NewScanner(f)
+		line := 0
+		for sc.Scan() {
+			line++
+			l := sc.Text()
+			if l == "" || strings.HasPrefix(l, "#") || strings.HasPrefix(l, "@") {
+				continue
+			}
+			parts := strings.Split(l, ";")
+			if len(parts) != 4 {
+				t.Fatalf("%s:%d: %q", path, line, l)
+			}
+			fontPath := filepath.Join(filepath.Dir(path), parts[0])
+			font, ok := fonts[fontPath]
+			if !ok {
+				b, err := os.ReadFile(fontPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if font, err = ParseFont(b); err != nil {
+					t.Fatalf("%s: %v", fontPath, err)
+				}
+				fonts[fontPath] = font
+			}
+			o, names, positions := options(parts[1])
+			var text []rune
+			for _, u := range strings.Split(parts[2], ",") {
+				v, err := strconv.ParseUint(strings.TrimPrefix(u, "U+"), 16, 32)
+				if err != nil {
+					t.Fatalf("%s:%d: %v", path, line, err)
+				}
+				text = append(text, rune(v))
+			}
+			glyphs, err := ts.Shape(font, text, o)
+			if err != nil {
+				t.Fatalf("%s:%d: %v", path, line, err)
+			}
+			// "*" expects any result: the line tests that shaping ends (HarfBuzz test/shape/data, GSUB-3).
+			if got := serialize(font, glyphs, names, positions); got != parts[3] && parts[3] != "*" {
+				t.Errorf("%s:%d: got %s, want %s", path, line, got, parts[3])
+			}
+			n++
+		}
+		_ = f.Close()
+	}
+	t.Logf("%d shaping tests", n)
+}
+
+// options reads hb-shape's options: --features, --font-size (the scale), --remove-default-ignorables, and whether
+// glyphs are written by name and with positions.
+func options(s string) (ShapeOptions, bool, bool) {
+	o := ShapeOptions{}
+	names, positions := true, true
+	for _, f := range strings.Fields(s) {
+		k, v, _ := strings.Cut(f, "=")
+		switch k {
+		case "--features":
+			for _, ft := range strings.Split(strings.Trim(v, `"`), ",") {
+				o.Features = append(o.Features, ft)
+			}
+		case "--font-size":
+			o.Scale, _ = strconv.Atoi(v)
+		case "--remove-default-ignorables":
+			o.RemoveIgnorables = true
+		case "--no-glyph-names":
+			names = false
+		case "--no-positions":
+			positions = false
+		}
+	}
+	return o, names, positions
+}
+
+// serialize writes glyphs as hb-shape does with --ned and --no-clusters: absolute positions (pen plus offset)
+// after @ unless both are 0.
+func serialize(f *Font, glyphs []ShapedGlyph, names, positions bool) string {
+	var b strings.Builder
+	b.WriteString("[")
+	x, y := 0, 0
+	for i, g := range glyphs {
+		if i > 0 {
+			b.WriteString("|")
+		}
+		if name := f.GlyphName(g.ID); names && name != "" {
+			b.WriteString(name)
+		} else if names {
+			// hb-shape names a glyph the font gives no name gid<index>.
+			b.WriteString("gid" + strconv.Itoa(int(g.ID)))
+		} else {
+			b.WriteString(strconv.Itoa(int(g.ID)))
+		}
+		if positions {
+			if px, py := x+g.XOffset, y+g.YOffset; px != 0 || py != 0 {
+				b.WriteString("@" + strconv.Itoa(px) + "," + strconv.Itoa(py))
+			}
+		}
+		x += g.XAdvance
+		y += g.YAdvance
+	}
+	b.WriteString("]")
+	return b.String()
+}
