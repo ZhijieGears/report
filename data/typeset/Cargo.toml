@@ -11,7 +11,7 @@ path = "src/lib.rs"
 
 [dependencies]
 harfrust = { version = "=0.16.2", default-features = false, features = ["std"] }
-icu_segmenter = { version = "=2.4.0", default-features = false, features = ["compiled_data", "lstm"] }
+icu_segmenter = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
 
 [profile.release]

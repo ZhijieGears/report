@@ -56,7 +56,7 @@ func engine(t *testing.T, dir string) *typeset.Engine {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e, err := typeset.NewEngine(b, 1, typeset.Dictionary)
+	e, err := typeset.NewEngine(b, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

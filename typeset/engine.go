@@ -13,30 +13,20 @@ import (
 // for scripts and the line breaks of Southeast Asian scripts, Unicode 18.0) on a pool of instances. Each instance takes a copy
 // of a font the first time a text in it is shaped there, so memory grows with the instances times the fonts used.
 type Engine struct {
-	pool  *wasmpool.Pool
-	model int32
+	pool *wasmpool.Pool
 }
 
-// Model chooses how Khmer, Lao, Myanmar and Thai are broken into lines: by ICU4X's dictionaries or its LSTM
-// models (UAX #14 leaves them to the implementation: class SA).
-type Model int32
-
-const (
-	Dictionary Model = iota
-	LSTM
-)
-
 // NewEngine compiles the module (through gearkit's cache, go/v0.10.0 wasmpool) for up to instances calls at once.
-func NewEngine(wasm []byte, instances int, model Model) (*Engine, error) {
+func NewEngine(wasm []byte, instances int) (*Engine, error) {
 	p, err := wasmpool.New(wasm, wasmpool.Config{
 		Name: "typeset", Alloc: "ts_alloc", Free: "ts_free", FreeSized: true, Instances: instances,
 		Exports: []string{"ts_out", "ts_font", "ts_shape", "ts_breaks", "ts_scripts"},
-		Init: func(context.Context, *wasmpool.Instance) error { return nil },
+		Init:    func(context.Context, *wasmpool.Instance) error { return nil },
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &Engine{pool: p, model: int32(model)}, nil
+	return &Engine{pool: p}, nil
 }
 
 // Close frees the compiled module.

@@ -1,6 +1,6 @@
 // The typesetting engine of the typeset package as a WebAssembly module (wasm32-wasip1): shaping with harfrust 0.16.2
 // (the HarfBuzz project's Rust port of HarfBuzz), scripts with icu_properties 2.4.0 and the line breaks of Khmer,
-// Lao, Myanmar and Thai with icu_segmenter 2.4.0's dictionaries or LSTM models (ICU4X, Unicode 18.0). A C ABI over
+// Lao, Myanmar and Thai with icu_segmenter 2.4.0's dictionaries (ICU4X, Unicode 18.0). A C ABI over
 // linear memory: the host writes its input with ts_alloc and reads results from ts_out after each call.
 use std::cell::RefCell;
 
@@ -121,29 +121,25 @@ pub unsafe extern "C" fn ts_shape(
     })
 }
 
-/// The line break opportunities of text (UAX 14, Unicode 18.0; model 0 the dictionaries, 1 the LSTM models for
-/// Khmer, Lao, Myanmar and Thai), as indices of the code points a line may start at, written to ts_out; their
-/// number. A mandatory break is written negated.
+/// The line break opportunities inside a run of Khmer, Lao, Myanmar or Thai (UAX 14 class SA, Unicode 18.0) by
+/// ICU4X's dictionaries, as indices of the code points a line may start at, written to ts_out; their number.
 ///
 /// # Safety
 /// text is a block ts_alloc gave with n code points.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn ts_breaks(text: *const u32, n: usize, model: i32) -> i32 {
+pub unsafe extern "C" fn ts_breaks(text: *const u32, n: usize) -> i32 {
     let text = codepoints(text, n);
     let s: String = text.iter().map(|&c| char::from_u32(c).unwrap_or('\u{FFFD}')).collect();
     let starts: Vec<usize> = s.char_indices().map(|(b, _)| b).collect();
     let index = |b: usize| starts.partition_point(|&x| x < b);
-    let seg = if model == 1 { LineSegmenter::new_lstm(LineBreakOptions::default()) } else { LineSegmenter::new_dictionary(LineBreakOptions::default()) };
+    let seg = LineSegmenter::new_dictionary(LineBreakOptions::default());
     OUT.with(|o| {
         let mut o = o.borrow_mut();
         o.clear();
         for b in seg.segment_str(&s) {
-            if b == 0 {
-                continue;
+            if b != 0 {
+                o.push(index(b) as i32);
             }
-            let i = index(b) as i32;
-            let hard = b <= s.len() && s[..b].chars().next_back().is_some_and(|c| matches!(c, '\n' | '\r' | '\u{0B}' | '\u{0C}' | '\u{85}' | '\u{2028}' | '\u{2029}'));
-            o.push(if hard { -i } else { i });
         }
         o.len() as i32
     })

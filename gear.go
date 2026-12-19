@@ -65,7 +65,7 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 		if err != nil {
 			return nil, err
 		}
-		return typeset.NewEngine(b, min(runtime.GOMAXPROCS(0), 4), typeset.Dictionary)
+		return typeset.NewEngine(b, min(runtime.GOMAXPROCS(0), 4))
 	})
 	g := &Gear{
 		set: set,

@@ -268,7 +268,7 @@ func (l *layout) paragraph(p []rune, st Style, dir Direction, width float64) ([]
 			l.adv[g.cluster] += g.Advance
 		}
 	}
-	breaks, err := l.breaks()
+	breaks, err := l.s.breaks(p)
 	if err != nil {
 		return nil, err
 	}
@@ -296,32 +296,43 @@ func (l *layout) paragraph(p []rune, st Style, dir Direction, width float64) ([]
 	return lines, nil
 }
 
-// breaks gives the paragraph's line break opportunities, each the index a line may start at, the paragraph's end
-// last: the rules of UAX #14 (go-text/typesetting v0.3.5 segmenter), and inside each run of characters of class SA
-// (Khmer, Lao, Myanmar, Thai and the other Southeast Asian scripts, which UAX #14 leaves to dictionaries) ICU4X
-// 2.4's dictionary or LSTM model.
-func (l *layout) breaks() ([]int, error) {
-	out := LineBreaks(l.runes)
-	for i := 0; i < len(l.runes); {
-		if !isSA(l.runes[i]) {
+// Breaks gives the line break opportunities of a text, each the index a line may start at, the end last: the rules
+// of UAX #14 (go-text/typesetting v0.3.5 segmenter), and inside each run of characters of class SA (Khmer, Lao,
+// Myanmar, Thai and the other Southeast Asian scripts, which UAX #14 leaves to dictionaries) ICU4X 2.4's
+// dictionaries.
+func (t *Typesetter) Breaks(ctx context.Context, text []rune) ([]int, error) {
+	var out []int
+	err := t.e.with(ctx, func(s *session) error {
+		var err error
+		out, err = s.breaks(text)
+		return err
+	})
+	return out, err
+}
+
+// breaks is Breaks in a session; it leaves the session's text undefined.
+func (s *session) breaks(text []rune) ([]int, error) {
+	out := LineBreaks(text)
+	for i := 0; i < len(text); {
+		if !isSA(text[i]) {
 			i++
 			continue
 		}
 		j := i
-		for j < len(l.runes) && isSA(l.runes[j]) {
+		for j < len(text) && isSA(text[j]) {
 			j++
 		}
 		if j-i > 1 {
-			if err := l.s.put(l.runes[i:j]); err != nil {
+			if err := s.put(text[i:j]); err != nil {
 				return nil, err
 			}
-			raw, err := l.s.call("ts_breaks", 1, uint64(l.s.text.P), uint64(l.s.n), uint64(l.t.e.model)) //nolint:gosec // a pointer and a count
+			raw, err := s.call("ts_breaks", 1, uint64(s.text.P), uint64(s.n)) //nolint:gosec // a pointer and a count
 			if err != nil {
 				return nil, err
 			}
 			for _, v := range raw {
-				if v := int(max(v, -v)); v < j-i {
-					out = append(out, i+v)
+				if int(v) < j-i {
+					out = append(out, i+int(v))
 				}
 			}
 		}
