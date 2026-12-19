@@ -1718,7 +1718,7 @@
    "warnings": []
   },
   {
-   "note": "text in several scripts: ideographs wrapped at the cell's width, Arabic, Thai and Devanagari shaped, a missing glyph reported",
+   "note": "text in several scripts: ideographs wrapped at the cell's width, Arabic, Thai, Devanagari, Lao, Khmer and Myanmar shaped, a missing glyph reported",
    "pages": 1,
    "request": {
     "data": {
@@ -1737,6 +1737,15 @@
       ],
       [
        "नमस्ते दुनिया"
+      ],
+      [
+       "ສະບາຍດີ"
+      ],
+      [
+       "សួស្តី"
+      ],
+      [
+       "မင်္ဂလာပါ"
       ],
       [
        "Smile ☺ 😀"
@@ -1794,6 +1803,9 @@
      "مرحبا بالعالم",
      "สวัสดีครับ",
      "नमस्ते दुनिया",
+     "ສະບາຍດີ",
+     "សួស្តី",
+     "မင်္ဂလာပါ",
      "Smile ☺ 😀"
     ]
    ],

@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 dir="${XDG_CACHE_HOME:-$HOME/.cache}/gears/fonts/report"
 mkdir -p "$dir"
-for name in liberation noto-sans-sc noto-sans-arabic noto-sans-hebrew noto-sans-thai noto-sans-devanagari; do
+for name in liberation noto-sans-sc noto-sans-arabic noto-sans-hebrew noto-sans-thai noto-sans-devanagari noto-sans-lao noto-sans-khmer noto-sans-myanmar; do
   sha=$(awk -v n="$name" '$0 ~ "- name: "n"$" {f=1} f && /sha256:/ {print $2; exit}' "$root/gear.yaml")
   tar -xf "${XDG_CACHE_HOME:-$HOME/.cache}/gears/data/$sha" -C "$dir"
 done

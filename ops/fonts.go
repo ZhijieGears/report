@@ -13,7 +13,7 @@ import (
 
 // FontFiles are the raw files of gear.yaml data with the bundled fonts, in the order a character a font lacks falls back
 // through them: Liberation's Latin, Greek and Cyrillic first, then the Noto fonts of other scripts. (./gear.yaml)
-var FontFiles = []string{"liberation", "noto-sans-sc", "noto-sans-arabic", "noto-sans-hebrew", "noto-sans-thai", "noto-sans-devanagari"}
+var FontFiles = []string{"liberation", "noto-sans-sc", "noto-sans-arabic", "noto-sans-hebrew", "noto-sans-thai", "noto-sans-devanagari", "noto-sans-lao", "noto-sans-khmer", "noto-sans-myanmar"}
 
 // FontTar reads the fonts of one raw file: an uncompressed ustar archive (IEEE Std 1003.1 (2017), pax, ustar
 // Interchange Format) of .ttf files, read in place; the fonts keep slices of b.

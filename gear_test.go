@@ -243,12 +243,15 @@ var unitCase = map[string]struct{ file, note string }{
 	"noto-sans-arabic":     {"renderReport.json", scripts},
 	"noto-sans-thai":       {"renderReport.json", scripts},
 	"noto-sans-devanagari": {"renderReport.json", scripts},
+	"noto-sans-lao":        {"renderReport.json", scripts},
+	"noto-sans-khmer":      {"renderReport.json", scripts},
+	"noto-sans-myanmar":    {"renderReport.json", scripts},
 	"noto-sans-hebrew":     {"renderReport.json", "a right-to-left Hebrew report: mirrored columns, text read back in logical order"},
 }
 
 const (
 	grouped = "a grouped report: group totals in the headers, subtotals, a grand total in euros, page N of M"
-	scripts = "text in several scripts: ideographs wrapped at the cell's width, Arabic, Thai and Devanagari shaped, a missing glyph reported"
+	scripts = "text in several scripts: ideographs wrapped at the cell's width, Arabic, Thai, Devanagari, Lao, Khmer and Myanmar shaped, a missing glyph reported"
 )
 
 // In the lazy mode each unit loads on its first use, and several requests using it first at once are safe

@@ -80,6 +80,30 @@ data:
     sha256: 79f91cb0fd1bbdc610e0699b878062d8dca42dc52a57701f0bcddbfe271a1bbf
     license: OFL-1.1
     attribution: "Noto Sans Devanagari 2.007, Regular and Bold (https://github.com/notofonts/devanagari, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-lao
+    file: noto-sans-lao.tar
+    version: "2.003"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-lao/2.003/noto-sans-lao.tar
+    size: 51200
+    sha256: 5af5f5b7aa1f35ed77428a564aabf5fb0aa316032dbfeb0cf64e62718897f021
+    license: OFL-1.1
+    attribution: "Noto Sans Lao 2.003, Regular and Bold (https://github.com/notofonts/lao, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-khmer
+    file: noto-sans-khmer.tar
+    version: "2.004"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-khmer/2.004/noto-sans-khmer.tar
+    size: 143360
+    sha256: 16dd09ec75dd13b71ee966ef7e057a69f42ab57c1773880a1d1830ca29a31209
+    license: OFL-1.1
+    attribution: "Noto Sans Khmer 2.004, Regular and Bold (https://github.com/notofonts/khmer, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-myanmar
+    file: noto-sans-myanmar.tar
+    version: "2.107"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-myanmar/2.107/noto-sans-myanmar.tar
+    size: 302592
+    sha256: ba447d60925712428e542e3cf94bf0ada988d158c923e7b320c61efe112e5f62
+    license: OFL-1.1
+    attribution: "Noto Sans Myanmar 2.107, Regular and Bold (https://github.com/notofonts/myanmar, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
   - name: typeset
     file: typeset.wasm
     version: "0.16.2-icu4x2.4.0"

@@ -273,13 +273,13 @@ func hebrew() obj {
 }
 
 // scripts: a growing cell 30 mm wide holds 20 ideographs at 10 pt, each 1 em (Noto Sans SC, the fallback for
-// Chinese), so 8 to a line (30 mm = 85.04 pt); then Arabic, Thai and Devanagari on lines of their own (read back
-// in logical order), and an emoji no font has. (Unicode 17.0)
+// Chinese), so 8 to a line (30 mm = 85.04 pt); then Arabic, Thai, Devanagari, Lao, Khmer and Myanmar on lines of
+// their own (read back in logical order), and an emoji no font has. (Unicode 18.0)
 func scripts() obj {
 	cjk := "报表排版分组小计分页重复表头交叉表套打预印"
 	r := []rune(cjk)
 	lines := []string{string(r[:8]), string(r[8:16]), string(r[16:])}
-	lines = append(lines, "مرحبا بالعالم", "สวัสดีครับ", "नमस्ते दुनिया", "Smile ☺ \U0001F600")
+	lines = append(lines, "مرحبا بالعالم", "สวัสดีครับ", "नमस्ते दुनिया", "ສະບາຍດີ", "សួស្តី", "မင်္ဂလာပါ", "Smile ☺ \U0001F600")
 	def := obj{
 		"page": a5,
 		"title": obj{"height_mm": 10, "elements": []any{
@@ -291,7 +291,7 @@ func scripts() obj {
 	for _, t := range lines[3:] {
 		rows = append(rows, []any{t})
 	}
-	return reportCase("text in several scripts: ideographs wrapped at the cell's width, Arabic, Thai and Devanagari shaped, a missing glyph reported", def,
+	return reportCase("text in several scripts: ideographs wrapped at the cell's width, Arabic, Thai, Devanagari, Lao, Khmer and Myanmar shaped, a missing glyph reported", def,
 		columns("t:text"), rows, [][]string{lines}, []any{obj{"code": "missing_glyph", "detail": "U+1F600"}})
 }
 
