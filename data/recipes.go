@@ -2,6 +2,7 @@ package data
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"errors"
@@ -50,6 +51,22 @@ func Recipes() map[string]build.Recipe {
 			},
 			Build:  buildNotoSansSC,
 			SHA256: "ce768d89004ba79653c546ced8b1d8a892c4592ba8aa33846e3d820a84766b28",
+		}},
+		"noto-sans-arabic": {File: &build.File{
+			Name: "noto-sans-arabic.tar", Version: "2.013", License: "OFL-1.1",
+			Attribution: "Noto Sans Arabic 2.013, Regular and Bold (https://github.com/notofonts/arabic, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
+			Inputs: []build.Input{{
+				Name: "zip", URL: "https://github.com/notofonts/arabic/releases/download/NotoSansArabic-v2.013/NotoSansArabic-v2.013.zip",
+				SHA256: "1301aceaea84c501cf2e6dcfb3182e2328c8eae5725817fcb239672bda7154f1",
+			}},
+			Build: func(in map[string]string, out string) error {
+				return zipTar(in["zip"], out, map[string]string{
+					"NotoSansArabic/unhinted/ttf/NotoSansArabic-Regular.ttf": "NotoSansArabic-Regular.ttf",
+					"NotoSansArabic/unhinted/ttf/NotoSansArabic-Bold.ttf":    "NotoSansArabic-Bold.ttf",
+					"OFL.txt": "LICENSE",
+				})
+			},
+			SHA256: "9cf8771173e3da9f843f1a277520ac62953567a6c4b1350df862f129d41f1078",
 		}},
 	}
 }
@@ -131,6 +148,35 @@ func tgzTar(file, out string, keep func(string) bool) error {
 	}
 	if len(files) == 0 {
 		return fmt.Errorf("%s: no file to keep", file)
+	}
+	return writeTar(out, files)
+}
+
+func zipTar(file, out string, names map[string]string) error {
+	z, err := zip.OpenReader(file)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = z.Close() }()
+	files := map[string][]byte{}
+	for _, f := range z.File {
+		to, ok := names[f.Name]
+		if !ok {
+			continue
+		}
+		r, err := f.Open()
+		if err != nil {
+			return err
+		}
+		b, err := io.ReadAll(io.LimitReader(r, 64<<20))
+		_ = r.Close()
+		if err != nil {
+			return err
+		}
+		files[to] = b
+	}
+	if len(files) != len(names) {
+		return fmt.Errorf("%s: %d of the %d files to keep", file, len(files), len(names))
 	}
 	return writeTar(out, files)
 }

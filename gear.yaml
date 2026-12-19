@@ -39,6 +39,14 @@ data:
     sha256: ce768d89004ba79653c546ced8b1d8a892c4592ba8aa33846e3d820a84766b28
     license: OFL-1.1
     attribution: "Noto Sans SC 2.004, Regular: the weight 400 instance of NotoSansSC[wght].ttf (https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc, SIL Open Font License 1.1; Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'), made by data/fonts.go"
+  - name: noto-sans-arabic
+    file: noto-sans-arabic.tar
+    version: "2.013"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-arabic/2.013/noto-sans-arabic.tar
+    size: 291840
+    sha256: 9cf8771173e3da9f843f1a277520ac62953567a6c4b1350df862f129d41f1078
+    license: OFL-1.1
+    attribution: "Noto Sans Arabic 2.013, Regular and Bold (https://github.com/notofonts/arabic, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
 provided: []
 services: []
 needs: []
