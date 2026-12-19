@@ -132,6 +132,22 @@ func Recipes() map[string]build.Recipe {
 			},
 			SHA256: "16dd09ec75dd13b71ee966ef7e057a69f42ab57c1773880a1d1830ca29a31209",
 		}},
+		"noto-sans-myanmar": {File: &build.File{
+			Name: "noto-sans-myanmar.tar", Version: "2.107", License: "OFL-1.1",
+			Attribution: "Noto Sans Myanmar 2.107, Regular and Bold (https://github.com/notofonts/myanmar, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
+			Inputs: []build.Input{{
+				Name: "zip", URL: "https://github.com/notofonts/myanmar/releases/download/NotoSansMyanmar-v2.107/NotoSansMyanmar-v2.107.zip",
+				SHA256: "c4995ee97f1f267b46cf83734dbf18a3cfd431e387b6fe38e90279546f260c4b",
+			}},
+			Build: func(in map[string]string, out string) error {
+				return zipTar(in["zip"], out, map[string]string{
+					"NotoSansMyanmar/unhinted/ttf/NotoSansMyanmar-Regular.ttf": "NotoSansMyanmar-Regular.ttf",
+					"NotoSansMyanmar/unhinted/ttf/NotoSansMyanmar-Bold.ttf":    "NotoSansMyanmar-Bold.ttf",
+					"../OFL.txt": "LICENSE",
+				})
+			},
+			SHA256: "ba447d60925712428e542e3cf94bf0ada988d158c923e7b320c61efe112e5f62",
+		}},
 		"noto-sans-devanagari": {File: &build.File{
 			Name: "noto-sans-devanagari.tar", Version: "2.007", License: "OFL-1.1",
 			Attribution: "Noto Sans Devanagari 2.007, Regular and Bold (https://github.com/notofonts/devanagari, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
