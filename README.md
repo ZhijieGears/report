@@ -80,11 +80,11 @@
 - 别的语言按原生方式量的候选列在 `bench/native.yaml`：harfrust（`bench/harfrust-native`）、subsetter（`bench/subsetter-native`，用例由 `go run ./cases/dump subset` 交给它）、ICU4X 的断行（`bench/icu4x-native`），都是 Rust，`run.sh` 用 `bench/fonts.sh` 从 gearkit 的缓存解出同样的字体。
 - `bench/typst-scale`：Typst 当引擎时的内存，`gen.py` 写出与 `TestBoundedMemory` 一样的行的标记，`run.sh` 量各个行数的页数、时间与峰值 RSS。
 
-结论（每个候选的适配、读数与理由在 `candidates.yaml`，各部分都已选定；读数见 `bench/results/2026-12-19-fb86b15/`，性能电源模式，两轮的中位数）：
+结论（每个候选的适配、读数与理由在 `candidates.yaml`，各部分都已选定；读数见 `bench/results/2026-12-19-fb86b15/`（shaping 与 lines 改后重测的在 `bench/results/2026-12-19-0b278fe/`），性能电源模式，两轮的中位数）：
 
 - banded、crosstab、overprint、numbers：自己写的，只有它通过适配，不测。别的报表引擎要么许可不能用（JasperReports、BIRT，JasperReports 当模型的参照）、要么要另起 JVM、.NET 或 Node.js 的服务、要么整份文档在内存里排（Typst 实测每页约 0.88 MB，五万行 1.79 GB；ReportLab、WeasyPrint、maroto），过不了有界内存的用例；Go 的 PDF 库（gopdf、fpdf、maroto）不整形。ferroreport 1.8.0 最接近：流式、harfrust 整形、第 N 页共 M 页、确定的输出，原生十万行 0.48 秒、13.7 MB；但泰文等不用词典断行，把词拆开，过不了适配。写 PDF 的低层（baseline-pdf、seehuhn go-pdf、tdewolff/canvas）不替换 `internal/pdf`：剖析里 `internal/pdf` 不含压缩约占 13% 的 CPU，大头是拼内容流，换了也要自己拼。
-- shaping：选 harfrust，以 WebAssembly 交付（自己写的一行）。只有它与 HarfBuzz 逐个字形相同；go-text（5.4 µs）15/17、textshape（119 µs）16/17 有缺陷。读数 18.0 µs 对原生 4.2 µs，剖析一次调用：进出模块与拷贝约占 7%，其余是模块里的整形，其中每次重建形状计划约 10 µs；按字体缓存计划后本机 8.4 µs，待重测。成批调用省不下多少，不做。
-- lines：选自己写的：go-text 的 UAX 14 规则，加 ICU4X 的词典（WebAssembly）断 SA 文字，231/244，与 ICU4X 原生同样多；go-text 单独 0/244。读数 58 µs 对原生 10 µs，原先每串 SA 字符一次调用，改成一段一次后本机 44 µs，待重测；其余是模块里的词典本身。不移植成纯 Go：只有这四种文字的段落调用它。
+- shaping：选 harfrust，以 WebAssembly 交付（自己写的一行）。只有它与 HarfBuzz 逐个字形相同；go-text（5.4 µs）15/17、textshape（119 µs）16/17 有缺陷。读数 8.0 µs 对原生 4.4 µs（缓存形状计划之前 18.0 µs），剖析一次调用：进出模块与拷贝约占 7%，其余是模块里的整形，其中每次重建形状计划约 10 µs，按字体缓存计划后省掉了。成批调用省不下多少，不做。
+- lines：选自己写的：go-text 的 UAX 14 规则，加 ICU4X 的词典（WebAssembly）断 SA 文字，231/244，与 ICU4X 原生同样多；go-text 单独 0/244。读数 46 µs 对原生 10.4 µs（原先每串 SA 字符一次调用时 58 µs，现在一段一次）；其余是模块里的词典本身。不移植成纯 Go：只有这四种文字的段落调用它。
 - subset：选自己写的（244 µs，保留原编号，页面在子集切出之前就能写）；subsetter 原生 195 µs 快两成，但要编进模块、拷进拷出整个字体，又重新编号，不值；textshape 1.10 ms、tdewolff/font 1.21 ms、seehuhn sfnt 5.5 ms 更慢。
 - 加载：全部单位 597 ms，其中 `typeset.wasm` 编译 372 ms（部署时 `GEAR_WASM_CACHE` 让它变成读缓存），barcode 236 ms。
 
