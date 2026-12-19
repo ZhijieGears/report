@@ -47,7 +47,7 @@
 
 ## 字体
 
-六个原始文件，都是 OFL-1.1，许可证随包，各是一个加载单位；`fonts` 单位把它们排成一个集合，回退的顺序是 Liberation（拉丁、希腊、西里尔）、Noto Sans SC、Arabic、Hebrew、Thai、Devanagari：
+九个原始文件，都是 OFL-1.1，许可证随包，各是一个加载单位；`fonts` 单位把它们排成一个集合，回退的顺序是 Liberation（拉丁、希腊、西里尔）、Noto Sans SC、Arabic、Hebrew、Thai、Devanagari、Lao、Khmer、Myanmar：
 
 | 原始文件 | 内容 | 与别的 Gear |
 | --- | --- | --- |
@@ -55,10 +55,11 @@
 | `noto-sans-sc` | Noto Sans SC 2.004 在字重 400 的静态实例（TrueType） | 与 pdf 的同名文件逐字节相同 |
 | `noto-sans-arabic`、`noto-sans-hebrew` | Noto Sans Arabic 2.013、Hebrew 3.001，常规与粗体 | 与 chart 的同名文件逐字节相同 |
 | `noto-sans-thai`、`noto-sans-devanagari` | Noto Sans Thai 2.002、Devanagari 2.007，常规与粗体 | 新的 |
+| `noto-sans-lao`、`noto-sans-khmer`、`noto-sans-myanmar` | Noto Sans Lao 2.003、Khmer 2.004、Myanmar 2.107，常规与粗体：断行按词典的三种 SA 文字也画得出 | 新的 |
 
-`sans-serif`、`serif`、`monospace` 对应 Liberation 的三族。中文没有粗体（Noto Sans SC 只带字重 400）。没有字体的字（表情符号，以及老挝文、高棉文、缅甸文等还没有字体的文字）画成缺字框，报 `missing_glyph`。字体由 `typeset` 自己读表，只留 cmap 的区间与度量，字节仍在数据包的内存映射里。
+`sans-serif`、`serif`、`monospace` 对应 Liberation 的三族。中文没有粗体（Noto Sans SC 只带字重 400）。没有字体的字（表情符号，以及孟加拉文、泰米尔文、韩文、埃塞俄比亚文等还没有字体的文字）画成缺字框，报 `missing_glyph`。字体由 `typeset` 自己读表，只留 cmap 的区间与度量，字节仍在数据包的内存映射里。
 
-第七个原始文件 `typeset` 是排版模块 `typeset.wasm`（harfrust 0.16.2、ICU4X 2.4.0，MIT、Apache-2.0、Unicode-3.0），`typeset` 单位把它编译好。
+第十个原始文件 `typeset` 是排版模块 `typeset.wasm`（harfrust 0.16.2、ICU4X 2.4.0，MIT、Apache-2.0、Unicode-3.0），`typeset` 单位把它编译好。
 
 ## 用例怎样核对
 
@@ -79,16 +80,17 @@
 - 别的语言按原生方式量的候选列在 `bench/native.yaml`：harfrust（`bench/harfrust-native`）、subsetter（`bench/subsetter-native`，用例由 `go run ./cases/dump subset` 交给它）、ICU4X 的断行（`bench/icu4x-native`），都是 Rust，`run.sh` 用 `bench/fonts.sh` 从 gearkit 的缓存解出同样的字体。
 - `bench/typst-scale`：Typst 当引擎时的内存，`gen.py` 写出与 `TestBoundedMemory` 一样的行的标记，`run.sh` 量各个行数的页数、时间与峰值 RSS。
 
-现在的结论（每个候选的适配与理由在 `candidates.yaml`，各部分都还在比，没有合进 `main`）：
+结论（每个候选的适配、读数与理由在 `candidates.yaml`，各部分都已选定；读数见 `bench/results/2026-12-19-fb86b15/`，性能电源模式，两轮的中位数）：
 
-- banded、crosstab、overprint、numbers：只有自己写的通过适配，不测。别的报表引擎要么许可不能用（JasperReports、BIRT，JasperReports 当模型的参照）、要么要另起 JVM、.NET 或 Node.js 的服务、要么整份文档在内存里排（Typst 实测每页约 0.88 MB，五万行 1.79 GB；ReportLab、WeasyPrint、maroto），过不了有界内存的用例；Go 的 PDF 库（gopdf、fpdf、maroto）不整形。ferroreport 1.8.0 最接近：流式、harfrust 整形、第 N 页共 M 页、确定的输出，原生十万行 0.48 秒、13.7 MB，比自己写的快约五倍；但泰文等不用词典断行，把词拆开，过不了适配。写 PDF 的低层（baseline-pdf、seehuhn go-pdf、tdewolff/canvas）不替换 `internal/pdf`：剖析里 `internal/pdf` 不含压缩约占 13% 的 CPU，大头是拼内容流，换了也要自己拼。
-- shaping：自己写（harfrust 编成 WebAssembly）17/17、harfrust 原生 17/17 可计时；go-text 15/17、textshape 16/17 只作对照。
-- lines：自己写（go-text 的规则加 ICU4X 的词典，WebAssembly）231/244、ICU4X 原生 231/244 可计时，量 WebAssembly 比原生多花多少、要不要把词典移植成纯 Go；go-text 0/244。
-- subset：自己写、seehuhn sfnt、textshape、tdewolff/font、subsetter（原生）都 9/9，可计时。保留原编号的只有自己写的与 textshape，页面能在子集切出之前写；textshape 还收 CFF 与 CFF2。
+- banded、crosstab、overprint、numbers：自己写的，只有它通过适配，不测。别的报表引擎要么许可不能用（JasperReports、BIRT，JasperReports 当模型的参照）、要么要另起 JVM、.NET 或 Node.js 的服务、要么整份文档在内存里排（Typst 实测每页约 0.88 MB，五万行 1.79 GB；ReportLab、WeasyPrint、maroto），过不了有界内存的用例；Go 的 PDF 库（gopdf、fpdf、maroto）不整形。ferroreport 1.8.0 最接近：流式、harfrust 整形、第 N 页共 M 页、确定的输出，原生十万行 0.48 秒、13.7 MB；但泰文等不用词典断行，把词拆开，过不了适配。写 PDF 的低层（baseline-pdf、seehuhn go-pdf、tdewolff/canvas）不替换 `internal/pdf`：剖析里 `internal/pdf` 不含压缩约占 13% 的 CPU，大头是拼内容流，换了也要自己拼。
+- shaping：选 harfrust，以 WebAssembly 交付（自己写的一行）。只有它与 HarfBuzz 逐个字形相同；go-text（5.4 µs）15/17、textshape（119 µs）16/17 有缺陷。读数 18.0 µs 对原生 4.2 µs，剖析一次调用：进出模块与拷贝约占 7%，其余是模块里的整形，其中每次重建形状计划约 10 µs；按字体缓存计划后本机 8.4 µs，待重测。成批调用省不下多少，不做。
+- lines：选自己写的：go-text 的 UAX 14 规则，加 ICU4X 的词典（WebAssembly）断 SA 文字，231/244，与 ICU4X 原生同样多；go-text 单独 0/244。读数 58 µs 对原生 10 µs，原先每串 SA 字符一次调用，改成一段一次后本机 44 µs，待重测；其余是模块里的词典本身。不移植成纯 Go：只有这四种文字的段落调用它。
+- subset：选自己写的（244 µs，保留原编号，页面在子集切出之前就能写）；subsetter 原生 195 µs 快两成，但要编进模块、拷进拷出整个字体，又重新编号，不值；textshape 1.10 ms、tdewolff/font 1.21 ms、seehuhn sfnt 5.5 ms 更慢。
+- 加载：全部单位 597 ms，其中 `typeset.wasm` 编译 372 ms（部署时 `GEAR_WASM_CACHE` 让它变成读缓存），barcode 236 ms。
 
 ## 共用库
 
-`typeset` 现在就能搬成共用库 `typeset`（一个仓库，Go 模块，连同 `data/typeset` 的模块源码与它的原始文件）：它依赖 gearkit 的 `wasmpool`、go-text/typesetting 的 segmenter 与标准库，不知道报表与 PDF；用它的 Gear 在自己的 `gear.yaml` 里列同一个 `typeset.wasm`。搬过去之后：
+`typeset` 在 v0.1.0 留在 report 里。等第二个 Gear 要用它时（printcmd 的从右到左文字，或 pdf），再建共用库 `typeset`（一个仓库，Go 模块，连同 `data/typeset` 的模块源码与它的原始文件），让两个使用者一起定它的接口。它现在依赖 gearkit 的 `wasmpool`、go-text/typesetting 的 segmenter 与标准库，不知道报表与 PDF；用它的 Gear 在自己的 `gear.yaml` 里列同一个 `typeset.wasm`。各个 Gear 能从它得到的：
 
 - **pdf**：盖章、表单的值、大字版与 PDF/A 转换里的文字改由它排，阿拉伯文、希伯来文、天城文、泰文得到整形与双向排序（现在 pdf 只按 cmap 一字一形）；它自己的 TrueType 子集（只收 glyf，重新编号）换成这里保留编号的那一个，可以流式写；ActualText 的写法一起搬。
 - **chart**：现在用 okage（usvg 的移植）量与画文字，按 vl-convert 的结果核对，换不换要比画出的图；可以先只把字体集合与回退规则统一。
@@ -96,12 +98,12 @@
 
 ## 已知的差距
 
-- 老挝文、高棉文、缅甸文能正确断行，但还没有随 Gear 的字体，画成缺字框。
+- 孟加拉文、泰米尔文、韩文、埃塞俄比亚文等还没有随 Gear 的字体，画成缺字框；收哪些由维护者定。
 - UAX 14 的规则停在 Unicode 17.0（go-text v0.3.5），18.0 新改的 30 种情形照旧规则断。
 - 带区比一页还高时截到一页，不跨页续排。
-- 只收 TrueType 轮廓的字体；项目自带的 CFF（OTF）字体要先转成 TrueType（textshape 的子集化收 CFF，看 subset 的读数再定）。
+- 只收 TrueType 轮廓的字体；项目自带的 CFF（OTF）字体要先转成 TrueType（textshape 的子集化收 CFF，但慢四倍半，随 Gear 的字体用不到）。
 - PDF/A 还没有做：要 XMP 元数据、sRGB 的输出意图，并且不能显示 .notdef（缺字框要自己画）；没有 veraPDF 核对过就不声明。
-- 排版走 WebAssembly：十万行的 CPU 有四分之一在模块里，比 ferroreport 原生慢约五倍，还没有优化（同样的文字与样式可以不重排）。
+- 排版走 WebAssembly：`TestBoundedMemory`（两万行加十万行，含编译模块）从 3.65 秒降到 2.8 秒，仍比 ferroreport 原生（十万行 0.48 秒）慢几倍；同样的文字与样式还会重排。
 - 大数据现在在请求的 JSON 里（契约的上限二十万行）；怎样不经 JSON 交来大量的行，与 dataprep 的第 2 个问题是同一件事，还没有定。
 
 ## 版本
