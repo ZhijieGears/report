@@ -84,8 +84,8 @@ data:
     file: typeset.wasm
     version: "0.16.2-icu4x2.4.0"
     release: https://github.com/ZhijieGears/report/releases/download/data/typeset/0.16.2-icu4x2.4.0/typeset.wasm
-    size: 2184635
-    sha256: 4882ffeecd53b452e9bd120c5d0876935e13451adb2ff1fe5a00a999046b2f3e
+    size: 2185757
+    sha256: 5b72c0048a5edcb6df27639392c831709efed9844002f3f5beca5de10bfe2682
     license: MIT AND Apache-2.0 AND Unicode-3.0
     attribution: "harfrust 0.16.2 (https://github.com/harfbuzz/harfrust, MIT), ICU4X 2.4.0's icu_segmenter and icu_properties with their compiled data (https://github.com/unicode-org/icu4x, Unicode-3.0), and the crates of data/typeset/Cargo.lock (MIT or Apache-2.0, read-fonts and its fontations crates MIT OR Apache-2.0, the zerovec family Unicode-3.0), behind data/typeset/src/lib.rs, built for WebAssembly with Rust 1.99.1 by data/typeset/build.sh"
 provided: []

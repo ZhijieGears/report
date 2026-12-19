@@ -4,13 +4,17 @@
 // linear memory: the host writes its input with ts_alloc and reads results from ts_out after each call.
 use std::cell::RefCell;
 
-use harfrust::{Buffer, Direction, Feature, Font, Language, Script, ShapeOptions, ShaperFont, Tag};
+use harfrust::{Buffer, Direction, Feature, Font, Language, Script, ShapeOptions, ShapePlan, ShapePlanKey, ShaperFont, Tag};
 use icu_segmenter::options::LineBreakOptions;
 use icu_segmenter::LineSegmenter;
 
 struct Loaded {
     font: &'static Font,
     shaper: ShaperFont<'static, 'static>,
+    // The shape plans built for the font, one per script, direction, language and features, as HarfBuzz 15.0.0
+    // caches them (hb_shape_plan_create_cached): building one took 10 µs of a 18 µs shaping call
+    // (bench/results/2026-12-19-fb86b15).
+    plans: RefCell<Vec<ShapePlan>>,
 }
 
 thread_local! {
@@ -50,7 +54,7 @@ pub unsafe extern "C" fn ts_font(p: *mut u8, len: usize) -> i32 {
     let font: &'static Font = Box::leak(Box::new(font));
     FONTS.with(|f| {
         let mut f = f.borrow_mut();
-        f.push(Loaded { font, shaper: ShaperFont::new(font) });
+        f.push(Loaded { font, shaper: ShaperFont::new(font), plans: RefCell::new(Vec::new()) });
         f.len() as i32 - 1
     })
 }
@@ -102,27 +106,40 @@ pub unsafe extern "C" fn ts_shape(
             buf.set_flags(harfrust::BufferFlags::REMOVE_DEFAULT_IGNORABLES);
         }
         buf.guess_segment_properties();
-        let mut shaper = loaded.shaper.clone();
-        if scale > 0 {
-            shaper.set_scale(scale);
-        }
-        let _ = loaded.font;
-        if harfrust::shape(&shaper, &mut buf, ShapeOptions::default().features(&features)).is_err() {
-            return -1;
-        }
-        OUT.with(|o| {
+        // A scale other than units per em needs a copy of the shaper; the usual call shapes with the font's own.
+        let scaled;
+        let shaper = if scale > 0 {
+            let mut s = loaded.shaper.clone();
+            s.set_scale(scale);
+            scaled = s;
+            &scaled
+        } else {
+            &loaded.shaper
+        };
+        let key = ShapePlanKey::new(loaded.font, buf.script(), buf.direction()).language(buf.language()).features(&features);
+        let mut plans = loaded.plans.borrow_mut();
+        let i = match plans.iter().position(|p| key.matches(p)) {
+            Some(i) => i,
+            None => {
+                plans.push(ShapePlan::new(loaded.font, buf.direction(), buf.script(), buf.language(), &features));
+                plans.len() - 1
+            }
+        };
+        let ok = harfrust::shape(shaper, &mut buf, ShapeOptions::default().features(&features).plan(Some(&plans[i]))).is_ok();
+        let n = OUT.with(|o| {
             let mut o = o.borrow_mut();
             o.clear();
             for (i, p) in buf.glyph_infos().iter().zip(buf.glyph_positions()) {
                 o.extend_from_slice(&[i.glyph_id as i32, i.cluster as i32 + from as i32, p.x_advance, p.x_offset, p.y_offset]);
             }
             (o.len() / 5) as i32
-        })
+        });
+        if ok { n } else { -1 }
     })
 }
 
-/// The line break opportunities inside a run of Khmer, Lao, Myanmar or Thai (UAX 14 class SA, Unicode 18.0) by
-/// ICU4X's dictionaries, as indices of the code points a line may start at, written to ts_out; their number.
+/// The line break opportunities of a text by ICU4X's rules and, in runs of Khmer, Lao, Myanmar or Thai (UAX 14 class
+/// SA, Unicode 18.0), its dictionaries, as indices of the code points a line may start at, written to ts_out; their number.
 ///
 /// # Safety
 /// text is a block ts_alloc gave with n code points (Rust 1.99.1: the caller's contract of an unsafe fn).

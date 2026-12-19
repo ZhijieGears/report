@@ -60,7 +60,7 @@ func Recipes() map[string]build.Recipe {
 				cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 				return cmd.Run()
 			},
-			SHA256: "4882ffeecd53b452e9bd120c5d0876935e13451adb2ff1fe5a00a999046b2f3e",
+			SHA256: "5b72c0048a5edcb6df27639392c831709efed9844002f3f5beca5de10bfe2682",
 		}},
 		"noto-sans-sc": {File: &build.File{
 			Name: "noto-sans-sc.tar", Version: "2.004", License: "OFL-1.1",

@@ -301,30 +301,23 @@ func (t *Typesetter) Breaks(ctx context.Context, text []rune) ([]int, error) {
 
 func (s *session) breaks(text []rune) ([]int, error) {
 	out := LineBreaks(text)
-	for i := 0; i < len(text); {
-		if !isSA(text[i]) {
-			i++
-			continue
+	if !slices.ContainsFunc(text, isSA) {
+		return out, nil
+	}
+	// One call for the whole text, of which only the breaks between two SA characters are taken: a call per run
+	// of SA characters cost 58 µs a paragraph of the Universal Declaration of Human Rights against ICU4X's native
+	// 10 µs (bench/results/2026-12-19-fb86b15).
+	if err := s.put(text); err != nil {
+		return nil, err
+	}
+	raw, err := s.call("ts_breaks", 1, uint64(s.text.P), uint64(s.n)) //nolint:gosec // a pointer and a count
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range raw {
+		if i := int(v); i > 0 && i < len(text) && isSA(text[i-1]) && isSA(text[i]) {
+			out = append(out, i)
 		}
-		j := i
-		for j < len(text) && isSA(text[j]) {
-			j++
-		}
-		if j-i > 1 {
-			if err := s.put(text[i:j]); err != nil {
-				return nil, err
-			}
-			raw, err := s.call("ts_breaks", 1, uint64(s.text.P), uint64(s.n)) //nolint:gosec // a pointer and a count
-			if err != nil {
-				return nil, err
-			}
-			for _, v := range raw {
-				if int(v) < j-i {
-					out = append(out, i+int(v))
-				}
-			}
-		}
-		i = j
 	}
 	slices.Sort(out)
 	return slices.Compact(out), nil
