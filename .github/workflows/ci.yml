@@ -5,7 +5,7 @@ jobs:
   gear:
     if: "!startsWith(github.ref, 'refs/tags/data/')"
     uses: ZhijieGears/.github/.github/workflows/go-gear.yml@main
-    with: {race: true}
+    with: {race: true, apt-packages: poppler-utils}
     permissions: {contents: write}
   data:
     if: "startsWith(github.ref, 'refs/tags/data/')"
