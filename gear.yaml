@@ -22,7 +22,15 @@ config:
         them (gearkit Config.Need).
 health: /healthz
 models: []
-data: []
+data:
+  - name: liberation
+    file: liberation.tar
+    version: "2.1.5"
+    release: https://github.com/ZhijieGears/report/releases/download/data/liberation/2.1.5/liberation.tar
+    size: 4374016
+    sha256: 3c6d7ca85d408008be1646eee1065657ca5c2a7296abcce613b12b9a03789f99
+    license: OFL-1.1
+    attribution: "Liberation Sans, Serif and Mono 2.1.5 (https://github.com/liberationfonts/liberation-fonts, SIL Open Font License 1.1; Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine; Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation)"
 provided: []
 services: []
 needs: []
