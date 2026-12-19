@@ -38,6 +38,10 @@ type Doc struct {
 	images    map[[32]byte]*Image
 	undefined int
 	producer  string
+	// z compresses every stream, reset for each: a new compressor allocates and clears about a megabyte of
+	// tables, a tenth of a long report's time (CPU profile of TestBoundedMemory).
+	z    *zlib.Writer
+	zbuf bytes.Buffer
 	// screen is the optional content group of what is shown and never printed (ScreenOnly), 0 until asked for.
 	screen Ref
 }
@@ -90,11 +94,15 @@ func (d *Doc) Object(r Ref, body string) {
 // entries other than Length and Filter.
 func (d *Doc) Stream(r Ref, dict string, data []byte, compress bool) {
 	if compress {
-		var z bytes.Buffer
-		w, _ := zlib.NewWriterLevel(&z, zlib.BestCompression)
-		_, _ = w.Write(data)
-		_ = w.Close()
-		data = z.Bytes()
+		d.zbuf.Reset()
+		if d.z == nil {
+			d.z, _ = zlib.NewWriterLevel(&d.zbuf, zlib.BestCompression)
+		} else {
+			d.z.Reset(&d.zbuf)
+		}
+		_, _ = d.z.Write(data)
+		_ = d.z.Close()
+		data = d.zbuf.Bytes()
 		dict += "/Filter/FlateDecode"
 	}
 	d.begin(r)
