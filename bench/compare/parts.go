@@ -43,7 +43,7 @@ type Part struct {
 // (subset) and ICU4X natively (lines) are measured natively (bench/native.yaml).
 var Parts = []Part{
 	{Name: "shaping", Check: shapingMatches, Candidates: []Candidate{
-		{Name: Own, Footprint: "own-shaping", Prepare: own.PrepareShape, Run: own.ShapeRun},
+		{Name: "harfrust@wasm", Footprint: "own-shaping", Prepare: own.PrepareShape, Run: own.ShapeRun},
 		{Name: "go-text/typesetting", Footprint: "gotext-shaping", Prepare: gotext.PrepareShape, Run: gotext.ShapeRun},
 		{Name: "textshape", Footprint: "textshape-shaping", Prepare: textshape.PrepareShape, Run: textshape.ShapeRun},
 	}},

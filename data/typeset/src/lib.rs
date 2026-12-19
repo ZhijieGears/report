@@ -106,7 +106,8 @@ pub unsafe extern "C" fn ts_shape(
             buf.set_flags(harfrust::BufferFlags::REMOVE_DEFAULT_IGNORABLES);
         }
         buf.guess_segment_properties();
-        // A scale other than units per em needs a copy of the shaper; the usual call shapes with the font's own.
+        // A scale other than units per em needs a copy of the shaper (harfrust 0.16.2 ShaperFont::set_scale); the usual
+        // call shapes with the font's own.
         let scaled;
         let shaper = if scale > 0 {
             let mut s = loaded.shaper.clone();
