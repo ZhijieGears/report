@@ -3,7 +3,9 @@ category: A2
 language: go
 license: Apache-2.0
 contract: contract/openapi.yaml
-operations: {}
+operations:
+  renderReport: {call: request}
+  renderOverprint: {call: request}
 config:
   type: object
   additionalProperties: false
@@ -11,19 +13,75 @@ config:
     lazy:
       type: array
       items: {type: string}
-      description: Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE).
+      description: >-
+        Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE):
+        each font raw file, fonts (the typesetter over all of them, which loads every font file), and barcode and
+        calendar, the Gears the reports call for barcodes and dates (which of their own units load lazily is their
+        configs' lazy, under needs.<Gear>).
     needs:
       type: object
       additionalProperties: false
-      properties: {}
+      properties:
+        barcode: {type: object, description: The config of the barcode Gear, in the shape of its gear.yaml config}
+        calendar: {type: object, description: The config of the calendar Gear, in the shape of its gear.yaml config}
       description: >-
         The configs of the Gears of the needs chain (gear.yaml needs, and theirs), one property per Gear name in the
         shape of that Gear's gear.yaml config; their data and model directories are not here but where setup installs
         them (gearkit Config.Need).
 health: /healthz
 models: []
-data: []
+data:
+  - name: liberation
+    file: liberation.tar
+    version: "2.1.5"
+    release: https://github.com/ZhijieGears/report/releases/download/data/liberation/2.1.5/liberation.tar
+    size: 4374016
+    sha256: 3c6d7ca85d408008be1646eee1065657ca5c2a7296abcce613b12b9a03789f99
+    license: OFL-1.1
+    attribution: "Liberation Sans, Serif and Mono 2.1.5 (https://github.com/liberationfonts/liberation-fonts, SIL Open Font License 1.1; Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine; Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation)"
+  - name: noto-sans-sc
+    file: noto-sans-sc.tar
+    version: "2.004"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-sc/2.004/noto-sans-sc.tar
+    size: 10498048
+    sha256: ce768d89004ba79653c546ced8b1d8a892c4592ba8aa33846e3d820a84766b28
+    license: OFL-1.1
+    attribution: "Noto Sans SC 2.004, Regular: the weight 400 instance of NotoSansSC[wght].ttf (https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc, SIL Open Font License 1.1; Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'), made by data/fonts.go"
+  - name: noto-sans-arabic
+    file: noto-sans-arabic.tar
+    version: "2.013"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-arabic/2.013/noto-sans-arabic.tar
+    size: 291840
+    sha256: 9cf8771173e3da9f843f1a277520ac62953567a6c4b1350df862f129d41f1078
+    license: OFL-1.1
+    attribution: "Noto Sans Arabic 2.013, Regular and Bold (https://github.com/notofonts/arabic, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-hebrew
+    file: noto-sans-hebrew.tar
+    version: "3.001"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-hebrew/3.001/noto-sans-hebrew.tar
+    size: 41472
+    sha256: 80fdb85b408437e2c14ca60351b99e02fccaff3ebe8f9c4fc64a1956753b6f71
+    license: OFL-1.1
+    attribution: "Noto Sans Hebrew 3.001, Regular and Bold (https://github.com/notofonts/hebrew, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-thai
+    file: noto-sans-thai.tar
+    version: "2.002"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-thai/2.002/noto-sans-thai.tar
+    size: 49152
+    sha256: 5280587a5ccaa37a6be14375db6ad9424bc8e4a1012cace7038bdaabdd4f943e
+    license: OFL-1.1
+    attribution: "Noto Sans Thai 2.002, Regular and Bold (https://github.com/notofonts/thai, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-devanagari
+    file: noto-sans-devanagari.tar
+    version: "2.007"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-devanagari/2.007/noto-sans-devanagari.tar
+    size: 375296
+    sha256: 79f91cb0fd1bbdc610e0699b878062d8dca42dc52a57701f0bcddbfe271a1bbf
+    license: OFL-1.1
+    attribution: "Noto Sans Devanagari 2.007, Regular and Bold (https://github.com/notofonts/devanagari, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
 provided: []
 services: []
-needs: []
+needs:
+  - {gear: barcode, major: 0}
+  - {gear: calendar, major: 0}
 build_tags: []

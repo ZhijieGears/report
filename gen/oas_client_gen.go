@@ -4,8 +4,20 @@ package gen
 
 import (
 	"context"
+	"io"
 	"net/url"
 	"strings"
+	"time"
+
+	"github.com/go-faster/errors"
+	ht "github.com/ogen-go/ogen/http"
+	"github.com/ogen-go/ogen/otelogen"
+	"github.com/ogen-go/ogen/uri"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	semconv "go.opentelemetry.io/otel/semconv/v1.39.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func trimTrailingSlashes(u *url.URL) {
@@ -15,6 +27,34 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// RenderOverprint invokes renderOverprint operation.
+	//
+	// One page per sheet. Each field is a box on the form in millimetres from the top left corner of the
+	// page; the printer's calibration offset moves every box. Text that does not fit its box is shrunk
+	// (down to min_size_pt), wrapped or cut, as the field says; a comb field writes one character per
+	// cell. With preview the form's background image is drawn under the fields, to check them on screen;
+	// without it the background is never printed.
+	//
+	// POST /overprint
+	RenderOverprint(ctx context.Context, request *OverprintRequest) (*OverprintResult, error)
+	// RenderReport invokes renderReport operation.
+	//
+	// The rows stream through the report in the order given: groups break where their field's value
+	// changes, so rows come sorted by the group fields, outermost first. A page holds, from the top, the
+	// page header, on the first page the title, the column header, then the body bands, and at the bottom
+	// the page footer. A band never breaks across pages; a band that grows past a whole page is cut at the
+	// page (text_clipped). Pages break before a band that does not fit. keep_together keeps a group on one
+	// page when it fits on one; orphans keeps that many detail rows with a group header, widows carries
+	// that many rows to the next page rather than one alone. new_page starts every instance of a group on
+	// a new page; repeat_header repeats the group header at the top of every page the group continues on.
+	// Values known only later (the page count, a group's total in its header, a report total in the title
+	// or a page header, a page total in the page header) are drawn when they are known: such a text
+	// element does not grow and is cut to its box. Limits: 200000 rows, 10000 pages (too_large), 8 nested
+	// groups, 1000 columns of a crosstab and 1000000 of its cells (too_large); the call's time budget
+	// (Gear-Timeout) is checked as the rows go (gear.timeout).
+	//
+	// POST /report
+	RenderReport(ctx context.Context, request *ReportRequest) (*ReportResult, error)
 }
 
 // Client implements OAS client.
@@ -54,4 +94,186 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// RenderOverprint invokes renderOverprint operation.
+//
+// One page per sheet. Each field is a box on the form in millimetres from the top left corner of the
+// page; the printer's calibration offset moves every box. Text that does not fit its box is shrunk
+// (down to min_size_pt), wrapped or cut, as the field says; a comb field writes one character per
+// cell. With preview the form's background image is drawn under the fields, to check them on screen;
+// without it the background is never printed.
+//
+// POST /overprint
+func (c *Client) RenderOverprint(ctx context.Context, request *OverprintRequest) (*OverprintResult, error) {
+	res, err := c.sendRenderOverprint(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendRenderOverprint(ctx context.Context, request *OverprintRequest) (res *OverprintResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("renderOverprint"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/overprint"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, RenderOverprintOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/overprint"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRenderOverprintRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeRenderOverprintResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RenderReport invokes renderReport operation.
+//
+// The rows stream through the report in the order given: groups break where their field's value
+// changes, so rows come sorted by the group fields, outermost first. A page holds, from the top, the
+// page header, on the first page the title, the column header, then the body bands, and at the bottom
+// the page footer. A band never breaks across pages; a band that grows past a whole page is cut at the
+// page (text_clipped). Pages break before a band that does not fit. keep_together keeps a group on one
+// page when it fits on one; orphans keeps that many detail rows with a group header, widows carries
+// that many rows to the next page rather than one alone. new_page starts every instance of a group on
+// a new page; repeat_header repeats the group header at the top of every page the group continues on.
+// Values known only later (the page count, a group's total in its header, a report total in the title
+// or a page header, a page total in the page header) are drawn when they are known: such a text
+// element does not grow and is cut to its box. Limits: 200000 rows, 10000 pages (too_large), 8 nested
+// groups, 1000 columns of a crosstab and 1000000 of its cells (too_large); the call's time budget
+// (Gear-Timeout) is checked as the rows go (gear.timeout).
+//
+// POST /report
+func (c *Client) RenderReport(ctx context.Context, request *ReportRequest) (*ReportResult, error) {
+	res, err := c.sendRenderReport(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendRenderReport(ctx context.Context, request *ReportRequest) (res *ReportResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("renderReport"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/report"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, RenderReportOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/report"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRenderReportRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeRenderReportResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }

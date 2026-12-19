@@ -2,5 +2,55 @@
 
 package gen
 
+import (
+	"context"
+
+	ht "github.com/ogen-go/ogen/http"
+)
+
 // UnimplementedHandler is no-op Handler which returns http.ErrNotImplemented.
 type UnimplementedHandler struct{}
+
+var _ Handler = UnimplementedHandler{}
+
+// RenderOverprint implements renderOverprint operation.
+//
+// One page per sheet. Each field is a box on the form in millimetres from the top left corner of the
+// page; the printer's calibration offset moves every box. Text that does not fit its box is shrunk
+// (down to min_size_pt), wrapped or cut, as the field says; a comb field writes one character per
+// cell. With preview the form's background image is drawn under the fields, to check them on screen;
+// without it the background is never printed.
+//
+// POST /overprint
+func (UnimplementedHandler) RenderOverprint(ctx context.Context, req *OverprintRequest) (r *OverprintResult, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RenderReport implements renderReport operation.
+//
+// The rows stream through the report in the order given: groups break where their field's value
+// changes, so rows come sorted by the group fields, outermost first. A page holds, from the top, the
+// page header, on the first page the title, the column header, then the body bands, and at the bottom
+// the page footer. A band never breaks across pages; a band that grows past a whole page is cut at the
+// page (text_clipped). Pages break before a band that does not fit. keep_together keeps a group on one
+// page when it fits on one; orphans keeps that many detail rows with a group header, widows carries
+// that many rows to the next page rather than one alone. new_page starts every instance of a group on
+// a new page; repeat_header repeats the group header at the top of every page the group continues on.
+// Values known only later (the page count, a group's total in its header, a report total in the title
+// or a page header, a page total in the page header) are drawn when they are known: such a text
+// element does not grow and is cut to its box. Limits: 200000 rows, 10000 pages (too_large), 8 nested
+// groups, 1000 columns of a crosstab and 1000000 of its cells (too_large); the call's time budget
+// (Gear-Timeout) is checked as the rows go (gear.timeout).
+//
+// POST /report
+func (UnimplementedHandler) RenderReport(ctx context.Context, req *ReportRequest) (r *ReportResult, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// NewError creates *ProblemStatusCode from error returned by handler.
+//
+// Used for common default response.
+func (UnimplementedHandler) NewError(ctx context.Context, err error) (r *ProblemStatusCode) {
+	r = new(ProblemStatusCode)
+	return r
+}

@@ -9,6 +9,7 @@ import (
 	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/middleware"
 	"github.com/ogen-go/ogen/ogenerrors"
+	"github.com/ogen-go/ogen/ogenregex"
 	"github.com/ogen-go/ogen/otelogen"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -16,6 +17,11 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+var regexMap = map[string]ogenregex.Regexp{
+	"^#[0-9A-Fa-f]{6}$": ogenregex.MustCompile("^#[0-9A-Fa-f]{6}$"),
+	"^[A-Z]{3}$":        ogenregex.MustCompile("^[A-Z]{3}$"),
+	"^[tblr]{1,4}$":     ogenregex.MustCompile("^[tblr]{1,4}$"),
+}
 var (
 	// Allocate option closure once.
 	clientSpanKind = trace.WithSpanKind(trace.SpanKindClient)

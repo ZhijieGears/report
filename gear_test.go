@@ -20,6 +20,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/ZhijieGears/barcode"
+	"github.com/ZhijieGears/calendar"
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
 	"go.yaml.in/yaml/v4"
@@ -27,17 +29,38 @@ import (
 	"github.com/ZhijieGears/report/internal/casejson"
 )
 
-func dataDir(t *testing.T) string {
+// installed installs this Gear's data in one directory and each needed Gear's (gear.yaml needs) in its own, as setup
+// does (.gears/data/<Gear>, launchpad gears/README.md section 3.3), and gives c with the needs chain's
+// directories.
+func installed(t *testing.T, c gearkit.Config) (string, gearkit.Config) {
 	t.Helper()
-	dir := t.TempDir()
-	if err := datapack.Install(dir, Manifest); err != nil {
+	own := t.TempDir()
+	if err := datapack.Install(own, Manifest); err != nil {
 		t.Fatal(err)
 	}
+	c.Needs = map[string]gearkit.Needed{}
+	for name, m := range map[string][]byte{"barcode": barcode.Manifest, "calendar": calendar.Manifest} {
+		dir := t.TempDir()
+		if err := datapack.Install(dir, m); err != nil {
+			t.Fatal(err)
+		}
+		c.Needs[name] = gearkit.Needed{Data: dir}
+	}
+	return own, c
+}
+
+func dataDir(t *testing.T) string {
+	t.Helper()
+	dir, _ := installed(t, gearkit.Config{})
 	return dir
 }
 
 func serverWith(t *testing.T, dir string, c gearkit.Config) *httptest.Server {
 	t.Helper()
+	if c.Needs == nil {
+		_, withNeeds := installed(t, c)
+		c.Needs = withNeeds.Needs
+	}
 	h, err := Open(dir, c)
 	if err != nil {
 		t.Fatal(err)
@@ -66,10 +89,11 @@ func paths(t *testing.T) map[string]string {
 	return out
 }
 
+// Each operation renders one document per request: the case's request is the whole request.
 var batch = map[string]struct {
 	field string
 	item  []string
-}{}
+}{"renderReport": {}, "renderOverprint": {}}
 
 func item(c map[string]any, keys []string) any {
 	if len(keys) == 1 && !strings.Contains(keys[0], ":") {
@@ -215,8 +239,7 @@ var unitCase = map[string]struct{ file, note string }{}
 // (launchpad gears/README.md section 2.5); gearcheck -race runs this under the race detector in CI.
 func TestLazyUnitsLoadOnFirstUse(t *testing.T) {
 	paths, _ := caseFiles(t)
-	dir := dataDir(t)
-	lazy := gearkit.LoadModes()["lazy"]
+	dir, lazy := installed(t, gearkit.LoadModes()["lazy"])
 	_, units, err := New(dir, lazy)
 	if len(paths) == 0 {
 		return
@@ -282,6 +305,10 @@ func caseProblems(s *httptest.Server, paths map[string]string, f caseFile, limit
 			var got map[string]any
 			if err != nil || code != http.StatusOK || casejson.Decode(body, &got) != nil {
 				out = append(out, fmt.Sprintf("%s: status %d %s %v", f.Operation, code, body, err))
+				continue
+			}
+			if err := readBack(got); err != nil {
+				out = append(out, fmt.Sprintf("%s %v: %v", f.Operation, c["note"], err))
 				continue
 			}
 			if !casejson.Matches(got, c, nil, f.Echo) {

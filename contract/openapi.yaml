@@ -2,9 +2,78 @@ openapi: 3.0.3
 info:
   title: report
   version: 0.1.0
+  description: |
+    Reports laid out as PDF. renderReport sets a banded report (title, page header and footer, a column header
+    repeated on every page, nested groups with headers, footers and totals, a detail band per row, a summary) or a
+    crosstab whose columns come from the data, from a report definition and rows of data. renderOverprint writes
+    fields at exact positions in millimetres, to be printed onto pre-printed forms.
+    A definition is data: values are fields of the data, fixed texts, totals from a fixed set of aggregates, and the
+    page number and count; there are no expressions. Whatever has to be computed is computed before the call and
+    passed in the data.
+    Text is laid out with the bundled open fonts, Liberation Sans, Serif and Mono, Noto Sans SC (Chinese, Japanese
+    kana), Noto Sans Arabic, Hebrew, Thai and Devanagari: a character the font of an element lacks takes the
+    first of these that has it. Text is shaped (OpenType, HarfBuzz's algorithm), right-to-left and mixed text is
+    ordered by the Unicode bidirectional algorithm (UAX #9) and lines break where UAX #14 allows, inside a word only
+    when the word alone is wider than its box. The fonts are embedded as subsets; the text can be copied and
+    searched. The same request gives the same PDF bytes.
+    Errors are problems (RFC 9457) of two classes, told apart by retryable: a request that can never succeed
+    (invalid_request, a definition or data that does not fit the report, a limit passed: false) and one that may
+    succeed later (timeout: true).
   license:
     name: Apache-2.0
-paths: {}
+paths:
+  /report:
+    post:
+      operationId: renderReport
+      summary: A banded report or crosstab as PDF
+      description: |
+        The rows stream through the report in the order given: groups break where their field's value changes, so
+        rows come sorted by the group fields, outermost first. A page holds, from the top, the page header, on the
+        first page the title, the column header, then the body bands, and at the bottom the page footer. A band
+        never breaks across pages; a band that grows past a whole page is cut at the page (text_clipped).
+        Pages break before a band that does not fit. keep_together keeps a group on one page when it fits on one;
+        orphans keeps that many detail rows with a group header, widows carries that many rows to the next page
+        rather than one alone. new_page starts every instance of a group on a new page; repeat_header repeats the
+        group header at the top of every page the group continues on.
+        Values known only later (the page count, a group's total in its header, a report total in the title or a
+        page header, a page total in the page header) are drawn when they are known: such a text element does not
+        grow and is cut to its box.
+        Limits: 200000 rows, 10000 pages (too_large), 8 nested groups, 1000 columns of a crosstab and 1000000 of
+        its cells (too_large); the call's time budget (Gear-Timeout) is checked as the rows go (gear.timeout).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReportRequest'}
+      responses:
+        '200':
+          description: The PDF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /overprint:
+    post:
+      operationId: renderOverprint
+      summary: Fields at exact positions for pre-printed forms, as PDF
+      description: |
+        One page per sheet. Each field is a box on the form in millimetres from the top left corner of the page;
+        the printer's calibration offset moves every box. Text that does not fit its box is shrunk (down to
+        min_size_pt), wrapped or cut, as the field says; a comb field writes one character per cell. With preview the
+        form's background image is drawn under the fields, to check them on screen; without it the background is
+        never printed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OverprintRequest'}
+      responses:
+        '200':
+          description: The PDF, and where each field went
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OverprintResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -21,8 +90,389 @@ components:
         status: {type: integer}
         code:
           type: string
-          description: Reason code, for example gear.invalid_request
+          description: |
+            Reason code: gear.invalid_request (the request does not match this contract), report.invalid_definition
+            (a definition that names an unknown column, group or font, or puts a value where it cannot be known; the
+            detail gives a JSON Pointer), report.invalid_data (a cell that is not of its column's type; the detail
+            gives the row and column), report.too_large (a limit above passed), gear.data_missing (the fonts are
+            not installed), gear.timeout (the time budget ran out; retryable)
         retryable:
           type: boolean
           description: True when the same request may succeed later (unavailable, timed out); false when it never will
         detail: {type: string}
+    ReportRequest:
+      type: object
+      required: [definition, data]
+      properties:
+        definition: {$ref: '#/components/schemas/Report'}
+        data: {$ref: '#/components/schemas/Data'}
+        images:
+          type: object
+          maxProperties: 50
+          additionalProperties: {type: string, format: byte, maxLength: 14000000}
+          description: PNG or JPEG images by name, in base64, for image elements that name them (a logo, a chart the chart Gear drew as PNG)
+    Data:
+      type: object
+      required: [columns, rows]
+      properties:
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: {$ref: '#/components/schemas/Column'}
+        rows:
+          type: array
+          maxItems: 200000
+          items:
+            type: array
+            maxItems: 200
+            items: {type: string, nullable: true, maxLength: 14000000}
+          description: One array of cells per row, in the order of columns; null is an empty cell
+    Column:
+      type: object
+      required: [name, type]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 128}
+        type:
+          type: string
+          enum: [text, number, date, datetime, image]
+          description: |
+            text: any text up to 10000 characters. number: a decimal number written with digits, an optional sign
+            and an optional full stop ("-1234.50"), at most 38 digits. date: YYYY-MM-DD; datetime:
+            YYYY-MM-DDThh:mm[:ss]. image: a PNG or JPEG in base64.
+    Report:
+      type: object
+      properties:
+        page: {$ref: '#/components/schemas/Page'}
+        locale:
+          type: string
+          maxLength: 64
+          default: en
+          description: BCP 47 language tag; numbers and dates are written by its CLDR rules, and text is shaped in its language
+        direction:
+          type: string
+          enum: [ltr, rtl]
+          default: ltr
+          description: The report's direction; rtl mirrors every element (x is measured from the right edge) and makes start the right
+        font: {$ref: '#/components/schemas/Style'}
+        title: {$ref: '#/components/schemas/Band'}
+        page_header: {$ref: '#/components/schemas/Band'}
+        column_header: {$ref: '#/components/schemas/Band'}
+        groups:
+          type: array
+          maxItems: 8
+          items: {$ref: '#/components/schemas/Group'}
+        detail: {$ref: '#/components/schemas/Band'}
+        crosstab: {$ref: '#/components/schemas/Crosstab'}
+        summary: {$ref: '#/components/schemas/Band'}
+        page_footer: {$ref: '#/components/schemas/Band'}
+        orphans: {type: integer, minimum: 1, maximum: 20, default: 1, description: Detail rows kept on the page with their group header}
+        widows: {type: integer, minimum: 1, maximum: 20, default: 1, description: Detail rows of a group carried together to a new page}
+      description: A banded report (detail, with groups) or a crosstab (crosstab instead of detail and groups)
+    Page:
+      type: object
+      properties:
+        size:
+          type: string
+          enum: [A3, A4, A5, B5, Letter, Legal]
+          default: A4
+          description: ISO 216 A3, A4, A5 and B5, or the North American Letter and Legal sizes; width_mm and height_mm instead give any size
+        width_mm: {type: number, minimum: 20, maximum: 2000}
+        height_mm: {type: number, minimum: 20, maximum: 2000}
+        landscape: {type: boolean, default: false}
+        margins_mm: {$ref: '#/components/schemas/Margins'}
+    Margins:
+      type: object
+      properties:
+        top: {type: number, minimum: 0, maximum: 500, default: 15}
+        right: {type: number, minimum: 0, maximum: 500, default: 15}
+        bottom: {type: number, minimum: 0, maximum: 500, default: 15}
+        left: {type: number, minimum: 0, maximum: 500, default: 15}
+    Group:
+      type: object
+      required: [field]
+      properties:
+        field: {type: string, maxLength: 128, description: The column whose value change starts a new instance of the group}
+        header: {$ref: '#/components/schemas/Band'}
+        footer: {$ref: '#/components/schemas/Band'}
+        keep_together: {type: boolean, default: false}
+        new_page: {type: boolean, default: false}
+        repeat_header: {type: boolean, default: false}
+    Band:
+      type: object
+      required: [height_mm]
+      properties:
+        height_mm: {type: number, minimum: 0, maximum: 2000}
+        elements:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/Element'}
+    Element:
+      type: object
+      required: [x_mm, y_mm, width_mm, height_mm]
+      properties:
+        kind:
+          type: string
+          enum: [text, rect, line, image, barcode]
+          default: text
+          description: |
+            text: the value as text. rect: a rectangle (style border and background). line: a line from the top left
+            to the bottom right corner of the box (a horizontal line has height 0). image: the image of the value's
+            field (an image column) or of images[name] when the value is a text; scaled to fit the box, centred.
+            barcode: the value as a barcode filling the box, drawn by the barcode Gear's encoder.
+        x_mm: {type: number, minimum: 0, maximum: 2000}
+        y_mm: {type: number, minimum: 0, maximum: 2000}
+        width_mm: {type: number, minimum: 0, maximum: 2000}
+        height_mm: {type: number, minimum: 0, maximum: 2000}
+        value:
+          type: array
+          maxItems: 20
+          items: {$ref: '#/components/schemas/Part'}
+          description: The parts written one after the other
+        format: {$ref: '#/components/schemas/Format'}
+        style: {$ref: '#/components/schemas/Style'}
+        grow:
+          type: boolean
+          default: false
+          description: The text wraps and the band grows to hold it
+        stretch:
+          type: boolean
+          default: false
+          description: The element is as high as its band ends up (for borders and backgrounds of cells in a row whose text grew)
+        barcode: {$ref: '#/components/schemas/Barcode'}
+    Part:
+      type: object
+      properties:
+        text: {type: string, maxLength: 10000, description: A fixed text}
+        field: {type: string, maxLength: 128, description: The value of a column in the current row (in a group header, the group's first row; in a group footer, its last)}
+        total: {$ref: '#/components/schemas/Total'}
+        page:
+          type: string
+          enum: [number, count]
+          description: The page number, or the number of pages of the report
+      description: Exactly one of text, field, total and page
+    Total:
+      type: object
+      required: [fn]
+      properties:
+        fn:
+          type: string
+          enum: [sum, count, avg, min, max]
+          description: count counts rows; the others take the field's non-empty values (avg is their sum divided by their count, written with the format's decimals, rounded half to even)
+        field: {type: string, maxLength: 128}
+        scope:
+          type: string
+          enum: [report, group, page]
+          default: report
+          description: The rows of the whole report, of the current instance of a group, or the detail rows of the page
+        group: {type: string, maxLength: 128, description: The group's field, for scope group}
+        running:
+          type: boolean
+          default: false
+          description: The total of the rows so far rather than of the whole scope
+    Format:
+      type: object
+      properties:
+        style:
+          type: string
+          enum: [plain, number, percent, currency, date, datetime]
+          description: |
+            How a value is written; the default follows the column type (number for numbers, date and datetime for
+            them, plain otherwise). number, percent (the value times 100) and currency use the locale's symbols,
+            digits and grouping (CLDR); date and datetime its medium format, or date_format.
+        decimals: {type: integer, minimum: 0, maximum: 20, description: Digits after the decimal separator, rounded half to even; default the value's own for number, the currency's for currency, 0 for percent}
+        grouping: {type: boolean, default: true}
+        currency: {type: string, pattern: '^[A-Z]{3}$', description: ISO 4217 code, for currency}
+        date_format:
+          type: string
+          maxLength: 64
+          description: full, long, medium (default) or short, or an LDML date pattern (UTS 35 part 4), written by the calendar Gear
+    Style:
+      type: object
+      properties:
+        font_family:
+          type: string
+          maxLength: 64
+          description: A bundled family, or sans-serif (Liberation Sans, the default), serif (Liberation Serif), monospace (Liberation Mono)
+        size_pt: {type: number, minimum: 1, maximum: 500}
+        bold: {type: boolean}
+        italic: {type: boolean}
+        color: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}
+        background: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}
+        border: {$ref: '#/components/schemas/Border'}
+        align:
+          type: string
+          enum: [start, center, end, left, right]
+          description: start and end follow the direction of the text's paragraph
+        valign:
+          type: string
+          enum: [top, middle, bottom]
+        padding_mm: {type: number, minimum: 0, maximum: 100}
+        line_spacing: {type: number, minimum: 0.5, maximum: 5, description: Times the font's line height}
+        text_direction:
+          type: string
+          enum: [auto, ltr, rtl]
+          description: The paragraph direction; auto takes the first strong character's (UAX 9 rule P2)
+      description: Unset properties are taken from the report's font, then from these defaults
+    Border:
+      type: object
+      properties:
+        width_pt: {type: number, minimum: 0, maximum: 20}
+        color: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}
+        sides:
+          type: string
+          pattern: '^[tblr]{1,4}$'
+          default: tblr
+          description: Which sides, of top, bottom, left and right
+    Barcode:
+      type: object
+      required: [symbology]
+      properties:
+        symbology:
+          type: string
+          enum: [code128, gs1-128, ean-13, ean-8, upc-a, upc-e, code39, itf, itf-14, qr, datamatrix, pdf417, aztec]
+        human_readable: {type: boolean, default: true, description: Linear codes only; the text under the bars}
+    Crosstab:
+      type: object
+      required: [rows, column, measure]
+      properties:
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: {type: string, maxLength: 128}
+          description: The fields whose values make the rows, outermost first
+        column: {type: string, maxLength: 128, description: The field whose values make the columns}
+        column_order:
+          type: string
+          enum: [data, ascending]
+          default: data
+          description: The columns in the order their values first appear, or ascending (numbers and dates by value, text by code point)
+        measure: {$ref: '#/components/schemas/Total'}
+        format: {$ref: '#/components/schemas/Format'}
+        totals:
+          type: boolean
+          default: true
+          description: A total row and a total column
+        total_label: {type: string, maxLength: 200, default: Total}
+        row_header_width_mm: {type: number, minimum: 1, maximum: 1000, default: 40}
+        cell_width_mm: {type: number, minimum: 1, maximum: 1000, default: 25}
+        row_height_mm: {type: number, minimum: 1, maximum: 200, default: 7}
+        header_style: {$ref: '#/components/schemas/Style'}
+        cell_style: {$ref: '#/components/schemas/Style'}
+      description: |
+        Rows down, columns across; the cell is the measure over the rows with those values. When the columns do not
+        fit the page's width they continue on following pages, the row headers repeated; when the rows do not fit
+        its height they continue below the column headers of the next page.
+    ReportResult:
+      type: object
+      required: [pdf, pages, warnings]
+      properties:
+        pdf: {type: string, format: byte}
+        pages: {type: integer}
+        warnings:
+          type: array
+          items: {$ref: '#/components/schemas/Warning'}
+    Warning:
+      type: object
+      required: [code, detail]
+      properties:
+        code:
+          type: string
+          description: |
+            missing_glyph: characters none of the fonts has, drawn as a box (detail lists them). text_clipped: text
+            cut to its box. barcode: a value the barcode's symbology cannot encode, not drawn. image: a cell that is
+            not a PNG or JPEG image, not drawn. The set grows: clients treat an unknown code as "drawn, but not
+            entirely as asked".
+          x-extensible-enum: [missing_glyph, text_clipped, barcode, image]
+        detail: {type: string}
+    OverprintRequest:
+      type: object
+      required: [form, sheets]
+      properties:
+        form: {$ref: '#/components/schemas/Form'}
+        calibration: {$ref: '#/components/schemas/Calibration'}
+        sheets:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: {type: string, maxLength: 10000}
+            description: Field name to value
+        preview: {type: boolean, default: false}
+        locale: {type: string, maxLength: 64, default: en, description: BCP 47 language tag the text is shaped in}
+    Form:
+      type: object
+      required: [fields]
+      properties:
+        width_mm: {type: number, minimum: 20, maximum: 2000, default: 210}
+        height_mm: {type: number, minimum: 20, maximum: 2000, default: 297}
+        background:
+          type: string
+          format: byte
+          maxLength: 14000000
+          description: A PNG or JPEG of the blank form, drawn over the whole page only with preview
+        fields:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: {$ref: '#/components/schemas/Field'}
+    Field:
+      type: object
+      required: [name, x_mm, y_mm, width_mm, height_mm]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 128}
+        x_mm: {type: number, minimum: 0, maximum: 2000}
+        y_mm: {type: number, minimum: 0, maximum: 2000}
+        width_mm: {type: number, minimum: 0.1, maximum: 2000}
+        height_mm: {type: number, minimum: 0.1, maximum: 2000}
+        style: {$ref: '#/components/schemas/Style'}
+        fit:
+          type: string
+          enum: [shrink, wrap, truncate]
+          default: shrink
+          description: |
+            shrink: one line, the size lowered in steps of 0.5 pt until it fits, down to min_size_pt, then cut.
+            wrap: lines broken to the width, the size lowered likewise until they fit the height, then cut.
+            truncate: one line at the size, cut at the last character that fits.
+        min_size_pt: {type: number, minimum: 1, maximum: 500, default: 6}
+        comb:
+          type: integer
+          minimum: 1
+          maximum: 200
+          description: The box is this many cells of equal width, one character (grapheme cluster) centred in each, from the start; extra characters are cut
+    Calibration:
+      type: object
+      properties:
+        offset_x_mm: {type: number, minimum: -100, maximum: 100, default: 0, description: Moves every field right (negative left)}
+        offset_y_mm: {type: number, minimum: -100, maximum: 100, default: 0, description: Moves every field down (negative up)}
+    OverprintResult:
+      type: object
+      required: [pdf, pages, sheets, warnings]
+      properties:
+        pdf: {type: string, format: byte}
+        pages: {type: integer}
+        sheets:
+          type: array
+          items:
+            type: object
+            required: [fields]
+            properties:
+              fields:
+                type: array
+                items: {$ref: '#/components/schemas/FieldResult'}
+        warnings:
+          type: array
+          items: {$ref: '#/components/schemas/Warning'}
+    FieldResult:
+      type: object
+      required: [name, size_pt, lines, clipped]
+      properties:
+        name: {type: string}
+        size_pt: {type: number, description: The font size the text was set at}
+        lines:
+          type: array
+          items: {type: string}
+          description: The text of each line as set, in logical order
+        clipped: {type: boolean, description: Some of the text did not fit and was cut}

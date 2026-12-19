@@ -1,0 +1,404 @@
+// Package pdf writes PDF files as a stream (ISO 32000-1:2008): every page goes out when it is finished, so memory
+// stays bounded however many pages there are. Fonts are written at the end as subsets of the glyphs used; content
+// that is known only later (the page count, a group's total in its header) is a form XObject a page draws now and
+// the end of the file defines. The same calls give the same bytes: no dates, the file ID a hash of the content.
+package pdf
+
+import (
+	"bufio"
+	"bytes"
+	"compress/zlib"
+	"crypto/sha256"
+	"fmt"
+	"hash"
+	"io"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/ZhijieGears/report/typeset"
+)
+
+// Ref is an indirect object number.
+type Ref int
+
+func (r Ref) String() string { return strconv.Itoa(int(r)) + " 0 R" }
+
+// Doc is a PDF being written.
+type Doc struct {
+	out     *bufio.Writer
+	sum     hash.Hash
+	n       int64
+	offsets []int64
+	err     error
+
+	pages    Ref
+	kids     []Ref
+	fonts    map[*typeset.Font]*font
+	fontList []*font
+	images   map[[32]byte]*Image
+	undefined int
+	producer  string
+}
+
+// New starts a document on w; producer goes into the document information dictionary (ISO 32000-1 14.3.3).
+func New(w io.Writer, producer string) *Doc {
+	d := &Doc{out: bufio.NewWriterSize(w, 64<<10), sum: sha256.New(), fonts: map[*typeset.Font]*font{}, images: map[[32]byte]*Image{}, producer: producer}
+	// ISO 32000-1 7.5.2: a comment of four bytes above 127 after the header marks the file as binary.
+	d.write("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
+	d.pages = d.Reserve()
+	return d
+}
+
+func (d *Doc) write(s string) {
+	if d.err != nil {
+		return
+	}
+	_, d.err = d.out.WriteString(s)
+	d.sum.Write([]byte(s))
+	d.n += int64(len(s))
+}
+
+func (d *Doc) writeBytes(b []byte) {
+	if d.err != nil {
+		return
+	}
+	_, d.err = d.out.Write(b)
+	d.sum.Write(b)
+	d.n += int64(len(b))
+}
+
+// Reserve allocates an object number to be written later.
+func (d *Doc) Reserve() Ref {
+	d.offsets = append(d.offsets, -1)
+	return Ref(len(d.offsets))
+}
+
+func (d *Doc) begin(r Ref) {
+	d.offsets[r-1] = d.n
+	d.write(strconv.Itoa(int(r)) + " 0 obj\n")
+}
+
+// Object writes an indirect object.
+func (d *Doc) Object(r Ref, body string) {
+	d.begin(r)
+	d.write(body)
+	d.write("\nendobj\n")
+}
+
+// Stream writes a stream object, Flate-compressed (ISO 32000-1 7.4.4) when compress is true; dict holds the
+// entries other than Length and Filter.
+func (d *Doc) Stream(r Ref, dict string, data []byte, compress bool) {
+	if compress {
+		var z bytes.Buffer
+		w, _ := zlib.NewWriterLevel(&z, zlib.BestCompression)
+		_, _ = w.Write(data)
+		_ = w.Close()
+		data = z.Bytes()
+		dict += "/Filter/FlateDecode"
+	}
+	d.begin(r)
+	d.write("<<" + dict + "/Length " + strconv.Itoa(len(data)) + ">>\nstream\n")
+	d.writeBytes(data)
+	d.write("\nendstream\nendobj\n")
+}
+
+// Num writes a number with at most three decimals, as PDF real numbers are written (ISO 32000-1 7.3.3).
+func Num(v float64) string {
+	s := strconv.FormatFloat(v, 'f', 3, 64)
+	s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
+	if s == "-0" || s == "" {
+		return "0"
+	}
+	return s
+}
+
+// Close writes the fonts, the forms not yet defined, the page tree, the catalog, the cross-reference table and the
+// trailer (ISO 32000-1 7.5.4, 7.5.5), and flushes. Forms must have been given their content.
+func (d *Doc) Close() error {
+	if d.undefined > 0 {
+		return fmt.Errorf("pdf: %d forms have no content", d.undefined)
+	}
+	for _, f := range d.fontList {
+		if err := d.writeFont(f); err != nil {
+			return err
+		}
+	}
+	kids := make([]string, len(d.kids))
+	for i, k := range d.kids {
+		kids[i] = k.String()
+	}
+	d.Object(d.pages, "<</Type/Pages/Kids["+strings.Join(kids, " ")+"]/Count "+strconv.Itoa(len(d.kids))+">>")
+	catalog, info := d.Reserve(), d.Reserve()
+	d.Object(catalog, "<</Type/Catalog/Pages "+d.pages.String()+">>")
+	d.Object(info, "<</Producer"+textString(d.producer)+">>")
+	xref := d.n
+	d.write("xref\n0 " + strconv.Itoa(len(d.offsets)+1) + "\n0000000000 65535 f \n")
+	for _, o := range d.offsets {
+		if o < 0 {
+			return fmt.Errorf("pdf: an object was reserved and never written")
+		}
+		d.write(fmt.Sprintf("%010d 00000 n \n", o))
+	}
+	// ISO 32000-1 14.4: the file identifier; here the hash of everything before the trailer, so the same content has
+	// the same identifier.
+	id := fmt.Sprintf("%X", d.sum.Sum(nil)[:16])
+	d.write("trailer\n<</Size " + strconv.Itoa(len(d.offsets)+1) + "/Root " + catalog.String() + "/Info " + info.String() +
+		"/ID[<" + id + "><" + id + ">]>>\nstartxref\n" + strconv.FormatInt(xref, 10) + "\n%%EOF\n")
+	if d.err != nil {
+		return d.err
+	}
+	return d.out.Flush()
+}
+
+// Err is the first write error, if any.
+func (d *Doc) Err() error { return d.err }
+
+// Pages is the number of pages finished so far.
+func (d *Doc) Pages() int { return len(d.kids) }
+
+// textString writes a text string (ISO 32000-1 7.9.2.2): PDFDocEncoding's ASCII part as a literal string, anything
+// else as UTF-16BE with a byte order mark.
+func textString(s string) string {
+	ascii := true
+	for _, r := range s {
+		if r < 32 || r > 126 {
+			ascii = false
+		}
+	}
+	if ascii {
+		r := strings.NewReplacer(`\`, `\\`, `(`, `\(`, `)`, `\)`)
+		return "(" + r.Replace(s) + ")"
+	}
+	var b strings.Builder
+	b.WriteString("<FEFF")
+	for _, u := range utf16(s) {
+		fmt.Fprintf(&b, "%04X", u)
+	}
+	b.WriteString(">")
+	return b.String()
+}
+
+func utf16(s string) []uint16 {
+	var out []uint16
+	for _, r := range s {
+		if r >= 0x10000 {
+			r -= 0x10000
+			out = append(out, uint16(0xD800+(r>>10)), uint16(0xDC00+(r&0x3FF))) //nolint:gosec // surrogates fit 16 bits
+		} else {
+			out = append(out, uint16(r)) //nolint:gosec // a BMP code point
+		}
+	}
+	return out
+}
+
+// Content is a content stream being built (ISO 32000-1 8, 9): a page's or a form's, with the resources it uses.
+type Content struct {
+	d      *Doc
+	buf    bytes.Buffer
+	fonts  map[*font]bool
+	xobj   map[Ref]string
+	fill   string
+	stroke string
+}
+
+func (d *Doc) newContent() *Content {
+	return &Content{d: d, fonts: map[*font]bool{}, xobj: map[Ref]string{}}
+}
+
+func (c *Content) op(s string) { c.buf.WriteString(s); c.buf.WriteByte('\n') }
+
+// Color is an RGB colour with components from 0 to 255.
+type Color [3]uint8
+
+func (k Color) pdf() string {
+	return Num(float64(k[0])/255) + " " + Num(float64(k[1])/255) + " " + Num(float64(k[2])/255)
+}
+
+func (c *Content) setFill(k Color) {
+	if s := k.pdf() + " rg"; s != c.fill {
+		c.op(s)
+		c.fill = s
+	}
+}
+
+func (c *Content) setStroke(k Color, width float64) {
+	if s := k.pdf() + " RG " + Num(width) + " w"; s != c.stroke {
+		c.op(s)
+		c.stroke = s
+	}
+}
+
+// Rect fills a rectangle (PDF coordinates: origin bottom left, y up, points).
+func (c *Content) Rect(x, y, w, h float64, k Color) {
+	c.setFill(k)
+	c.op(Num(x) + " " + Num(y) + " " + Num(w) + " " + Num(h) + " re f")
+}
+
+// StrokeRect draws a rectangle's outline; Line a straight line.
+func (c *Content) StrokeRect(x, y, w, h, width float64, k Color) {
+	c.setStroke(k, width)
+	c.op(Num(x) + " " + Num(y) + " " + Num(w) + " " + Num(h) + " re S")
+}
+
+func (c *Content) Line(x1, y1, x2, y2, width float64, k Color) {
+	c.setStroke(k, width)
+	c.op(Num(x1) + " " + Num(y1) + " m " + Num(x2) + " " + Num(y2) + " l S")
+}
+
+// Clip intersects the clipping path with a rectangle until the matching Restore; Save and Restore bracket it.
+func (c *Content) Save()    { c.op("q"); c.fill, c.stroke = "", "" }
+func (c *Content) Restore() { c.op("Q"); c.fill, c.stroke = "", "" }
+func (c *Content) Clip(x, y, w, h float64) {
+	c.op(Num(x) + " " + Num(y) + " " + Num(w) + " " + Num(h) + " re W n")
+}
+
+// Text draws a line of glyphs with its pen starting at x on the baseline y, at size points. Glyphs are shown with
+// TJ (ISO 32000-1 9.4.3), each advance adjusted to the shaped one; a glyph with an offset gets its own text matrix.
+func (c *Content) Text(line typeset.Line, x, y, size float64, k Color) {
+	if len(line.Glyphs) == 0 {
+		return
+	}
+	c.setFill(k)
+	if !line.Plain {
+		// ISO 32000-1 14.9.4: the line's text in logical order replaces what its glyphs map to, for right-to-left
+		// runs and clusters of several glyphs, whose glyph-by-glyph text would read wrongly.
+		c.op("/Span<</ActualText" + textString(line.Text) + ">>BDC")
+		defer c.op("EMC")
+	}
+	c.op("BT")
+	var cur *font
+	pen := x
+	open := false
+	var tj strings.Builder
+	flush := func() {
+		if open {
+			tj.WriteString("]TJ")
+			c.op(tj.String())
+			tj.Reset()
+			open = false
+		}
+	}
+	for _, g := range line.Glyphs {
+		f := c.d.font(g.Font)
+		f.use(g)
+		c.fonts[f] = true
+		if f != cur {
+			flush()
+			c.op("/" + f.name + " " + Num(size) + " Tf")
+			cur = f
+		}
+		if g.X != 0 || g.Y != 0 || !open {
+			flush()
+			c.op("1 0 0 1 " + Num(float64(pen+g.X)) + " " + Num(float64(y+g.Y)) + " Tm")
+			tj.WriteString("[")
+			open = true
+		}
+		fmt.Fprintf(&tj, "<%04X>", g.ID)
+		w0 := float64(f.width(g.ID))
+		if adj := w0 - float64(g.Advance*1000/size); adj > 0.0005 || adj < -0.0005 {
+			tj.WriteString(Num(adj))
+		}
+		if g.X != 0 || g.Y != 0 {
+			flush()
+		}
+		pen += g.Advance
+	}
+	flush()
+	c.op("ET")
+}
+
+// Draw places a form or image XObject: a form at x, y (its bounding box's origin), an image scaled to w by h.
+func (c *Content) Draw(x XObject, px, py, w, h float64) {
+	name := x.name()
+	c.xobj[x.ref()] = name
+	if _, ok := x.(*Form); ok {
+		c.op("q 1 0 0 1 " + Num(px) + " " + Num(py) + " cm /" + name + " Do Q")
+		return
+	}
+	c.op("q " + Num(w) + " 0 0 " + Num(h) + " " + Num(px) + " " + Num(py) + " cm /" + name + " Do Q")
+}
+
+func (c *Content) resources() string {
+	var b strings.Builder
+	b.WriteString("<<")
+	if len(c.fonts) > 0 {
+		b.WriteString("/Font<<")
+		fs := make([]*font, 0, len(c.fonts))
+		for f := range c.fonts {
+			fs = append(fs, f)
+		}
+		slices.SortFunc(fs, func(a, b *font) int { return int(a.ref - b.ref) })
+		for _, f := range fs {
+			b.WriteString("/" + f.name + " " + f.ref.String())
+		}
+		b.WriteString(">>")
+	}
+	if len(c.xobj) > 0 {
+		b.WriteString("/XObject<<")
+		refs := make([]Ref, 0, len(c.xobj))
+		for r := range c.xobj {
+			refs = append(refs, r)
+		}
+		slices.Sort(refs)
+		for _, r := range refs {
+			b.WriteString("/" + c.xobj[r] + " " + r.String())
+		}
+		b.WriteString(">>")
+	}
+	b.WriteString(">>")
+	return b.String()
+}
+
+// Page is a page being drawn; Finish writes it out.
+type Page struct {
+	*Content
+	w, h float64
+}
+
+// NewPage starts a page of w by h points.
+func (d *Doc) NewPage(w, h float64) *Page { return &Page{Content: d.newContent(), w: w, h: h} }
+
+// Finish writes the page's content stream and page object.
+func (p *Page) Finish() {
+	d := p.d
+	content, page := d.Reserve(), d.Reserve()
+	d.Stream(content, "", p.buf.Bytes(), true)
+	d.Object(page, "<</Type/Page/Parent "+d.pages.String()+"/MediaBox[0 0 "+Num(p.w)+" "+Num(p.h)+"]/Resources "+p.resources()+"/Contents "+content.String()+">>")
+	d.kids = append(d.kids, page)
+}
+
+// XObject is a form or an image.
+type XObject interface {
+	ref() Ref
+	name() string
+}
+
+// Form is a form XObject (ISO 32000-1 8.10) pages draw before its content is known; Define gives the content.
+type Form struct {
+	*Content
+	r    Ref
+	w, h float64
+	done bool
+}
+
+func (f *Form) ref() Ref      { return f.r }
+func (f *Form) name() string  { return "X" + strconv.Itoa(int(f.r)) }
+func (i *Image) ref() Ref     { return i.r }
+func (i *Image) name() string { return "I" + strconv.Itoa(int(i.r)) }
+
+// NewForm reserves a form of w by h points.
+func (d *Doc) NewForm(w, h float64) *Form {
+	d.undefined++
+	return &Form{Content: d.newContent(), r: d.Reserve(), w: w, h: h}
+}
+
+// Define writes the form with what was drawn on it.
+func (f *Form) Define() {
+	f.d.Stream(f.r, "/Type/XObject/Subtype/Form/BBox[0 0 "+Num(f.w)+" "+Num(f.h)+"]/Resources "+f.resources(), f.buf.Bytes(), true)
+	if !f.done {
+		f.d.undefined--
+	}
+	f.done = true
+	f.buf = bytes.Buffer{}
+}
