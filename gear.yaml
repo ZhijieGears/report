@@ -71,6 +71,14 @@ data:
     sha256: 79f91cb0fd1bbdc610e0699b878062d8dca42dc52a57701f0bcddbfe271a1bbf
     license: OFL-1.1
     attribution: "Noto Sans Devanagari 2.007, Regular and Bold (https://github.com/notofonts/devanagari, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-lao
+    file: noto-sans-lao.tar
+    version: "2.003"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-lao/2.003/noto-sans-lao.tar
+    size: 51200
+    sha256: 5af5f5b7aa1f35ed77428a564aabf5fb0aa316032dbfeb0cf64e62718897f021
+    license: OFL-1.1
+    attribution: "Noto Sans Lao 2.003, Regular and Bold (https://github.com/notofonts/lao, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
 provided: []
 services: []
 needs: []

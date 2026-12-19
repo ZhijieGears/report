@@ -100,6 +100,22 @@ func Recipes() map[string]build.Recipe {
 			},
 			SHA256: "5280587a5ccaa37a6be14375db6ad9424bc8e4a1012cace7038bdaabdd4f943e",
 		}},
+		"noto-sans-lao": {File: &build.File{
+			Name: "noto-sans-lao.tar", Version: "2.003", License: "OFL-1.1",
+			Attribution: "Noto Sans Lao 2.003, Regular and Bold (https://github.com/notofonts/lao, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
+			Inputs: []build.Input{{
+				Name: "zip", URL: "https://github.com/notofonts/lao/releases/download/NotoSansLao-v2.003/NotoSansLao-v2.003.zip",
+				SHA256: "5a87c31b1a40ef8147c1e84437e5f0ceba2d4dbbfc0b56a65821ad29870da8c0",
+			}},
+			Build: func(in map[string]string, out string) error {
+				return zipTar(in["zip"], out, map[string]string{
+					"NotoSansLao/unhinted/ttf/NotoSansLao-Regular.ttf": "NotoSansLao-Regular.ttf",
+					"NotoSansLao/unhinted/ttf/NotoSansLao-Bold.ttf":    "NotoSansLao-Bold.ttf",
+					"OFL.txt": "LICENSE",
+				})
+			},
+			SHA256: "5af5f5b7aa1f35ed77428a564aabf5fb0aa316032dbfeb0cf64e62718897f021",
+		}},
 		"noto-sans-devanagari": {File: &build.File{
 			Name: "noto-sans-devanagari.tar", Version: "2.007", License: "OFL-1.1",
 			Attribution: "Noto Sans Devanagari 2.007, Regular and Bold (https://github.com/notofonts/devanagari, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
