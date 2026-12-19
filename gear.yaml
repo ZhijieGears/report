@@ -95,6 +95,14 @@ data:
     sha256: ba447d60925712428e542e3cf94bf0ada988d158c923e7b320c61efe112e5f62
     license: OFL-1.1
     attribution: "Noto Sans Myanmar 2.107, Regular and Bold (https://github.com/notofonts/myanmar, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: typeset
+    file: typeset.wasm
+    version: "0.16.2-icu4x2.4.0"
+    release: https://github.com/ZhijieGears/report/releases/download/data/typeset/0.16.2-icu4x2.4.0/typeset.wasm
+    size: 2185757
+    sha256: 5b72c0048a5edcb6df27639392c831709efed9844002f3f5beca5de10bfe2682
+    license: MIT AND Apache-2.0 AND Unicode-3.0
+    attribution: "harfrust 0.16.2 (https://github.com/harfbuzz/harfrust, MIT), ICU4X 2.4.0's icu_segmenter and icu_properties with their compiled data (https://github.com/unicode-org/icu4x, Unicode-3.0), and the crates of data/typeset/Cargo.lock (MIT or Apache-2.0, read-fonts and its fontations crates MIT OR Apache-2.0, the zerovec family Unicode-3.0), behind data/typeset/src/lib.rs, built for WebAssembly with Rust 1.99.1 by data/typeset/build.sh"
 provided: []
 services: []
 needs: []
