@@ -6,6 +6,8 @@ import (
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
+	"github.com/ZhijieGears/report/bench/adapt/own"
+	"github.com/ZhijieGears/report/bench/adapt/seehuhn"
 	"github.com/ZhijieGears/report/bench/cases"
 	"github.com/ZhijieGears/report/internal/casejson"
 )
@@ -33,7 +35,17 @@ type Part struct {
 	Check      func(got any, k map[string]any) bool
 }
 
-var Parts []Part
+// Parts: shaping compares the glyphs with HarfBuzz 15.0.0's (shapingMatches); subset checks the outlines kept.
+// harfrust, the other shaping candidate, is measured natively (bench/native.yaml).
+var Parts = []Part{
+	{Name: "shaping", Check: shapingMatches, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-shaping", Prepare: own.PrepareShape, Run: own.ShapeRun},
+	}},
+	{Name: "subset", Check: seehuhn.SubsetMatches, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-subset", Prepare: own.PrepareSubset, Run: own.SubsetRun},
+		{Name: "seehuhn sfnt", Footprint: "seehuhn-subset", Prepare: seehuhn.Prepare, Run: seehuhn.Run},
+	}},
+}
 
 func Find(names []string) ([]Part, error) {
 	if len(names) == 0 {

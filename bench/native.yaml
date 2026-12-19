@@ -1,0 +1,2 @@
+# Candidates in other languages, measured natively (devkit README, bench/native.yaml).
+- {part: shaping, candidate: harfrust, dir: harfrust-native, run: [./run.sh]}

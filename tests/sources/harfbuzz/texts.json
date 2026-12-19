@@ -1,0 +1,19 @@
+{"texts": [
+ {"font": "LiberationSans-Regular.ttf", "text": "Office affinity: AVAWAY To Yo", "language": "en"},
+ {"font": "LiberationSans-Regular.ttf", "text": "Ünïcödé façade naïve", "language": "fr"},
+ {"font": "LiberationSans-Regular.ttf", "text": "Привет, мир! Γειά σου", "language": "ru"},
+ {"font": "LiberationSans-Bold.ttf", "text": "Total 1,234,567.89 €", "language": "en"},
+ {"font": "LiberationSerif-Regular.ttf", "text": "fi fl ffi ffl difficult", "language": "en"},
+ {"font": "LiberationMono-Regular.ttf", "text": "INV-2026-0001 12:30", "language": "en"},
+ {"font": "NotoSansArabic-Regular.ttf", "text": "مرحبا بالعالم", "language": "ar"},
+ {"font": "NotoSansArabic-Regular.ttf", "text": "الله لا إله", "language": "ar"},
+ {"font": "NotoSansArabic-Bold.ttf", "text": "فاتورة رقم ١٢٣", "language": "ar"},
+ {"font": "NotoSansArabic-Regular.ttf", "text": "پاکستان گزارش", "language": "ur"},
+ {"font": "NotoSansHebrew-Regular.ttf", "text": "שָׁלוֹם עוֹלָם", "language": "he"},
+ {"font": "NotoSansDevanagari-Regular.ttf", "text": "नमस्ते दुनिया", "language": "hi"},
+ {"font": "NotoSansDevanagari-Regular.ttf", "text": "क्षत्रिय हिन्दी र्क", "language": "hi"},
+ {"font": "NotoSansDevanagari-Bold.ttf", "text": "मराठी भाषा", "language": "mr"},
+ {"font": "NotoSansThai-Regular.ttf", "text": "สวัสดีครับ น้ำ ปั้น", "language": "th"},
+ {"font": "NotoSansSC-Regular.ttf", "text": "中文报表排版测试，标点。", "language": "zh"},
+ {"font": "NotoSansSC-Regular.ttf", "text": "「引号」と仮名カタカナ", "language": "ja"}
+]}

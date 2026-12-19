@@ -1,11 +1,14 @@
 package cases
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 
+	"github.com/ZhijieGears/report/bench/adapt/fonts"
 	"github.com/ZhijieGears/report/internal/casejson"
+	"github.com/ZhijieGears/report/typeset"
 )
 
 type Source struct {
@@ -14,7 +17,71 @@ type Source struct {
 	Generate func() []map[string]any
 }
 
-var Sources = map[string]Source{}
+// Sources: shaping takes the texts of tests/sources/harfbuzz/bundled.json with HarfBuzz 15.0.0's glyphs; subset
+// cuts, from each bundled font, the glyphs of a sample text in its script (and for Noto Sans SC the 3000 first
+// ideographs it maps), as a report's page or document uses them.
+var Sources = map[string]Source{
+	"shaping": {Generate: shapingCases},
+	"subset":  {Generate: subsetCases},
+}
+
+func shapingCases() []map[string]any {
+	b, err := os.ReadFile(filepath.Join(fonts.Root(), "tests", "sources", "harfbuzz", "bundled.json"))
+	if err != nil {
+		panic(err)
+	}
+	var f struct{ Entries []map[string]any }
+	if err := json.Unmarshal(b, &f); err != nil {
+		panic(err)
+	}
+	return f.Entries
+}
+
+// samples are the texts whose glyphs subset cuts, per font file.
+var samples = map[string]string{
+	"LiberationSans-Regular.ttf":     "The quick brown fox jumps over the lazy dog 0123456789 ÀÉÎÕÜ àéîõü ß Привет Γειά €$£¥%&()[]",
+	"LiberationSans-Bold.ttf":        "Total Subtotal Page of 0123456789,.-",
+	"LiberationSerif-Regular.ttf":    "Pack my box with five dozen liquor jugs 0123456789",
+	"LiberationMono-Regular.ttf":     "INV-2026-0001 12:30 ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+	"NotoSansArabic-Regular.ttf":     "مرحبا بالعالم فاتورة رقم ١٢٣ الإجمالي",
+	"NotoSansHebrew-Regular.ttf":     "שלום עולם חשבונית סך הכל",
+	"NotoSansThai-Regular.ttf":       "สวัสดีครับ ใบแจ้งหนี้ รวมทั้งหมด",
+	"NotoSansDevanagari-Regular.ttf": "नमस्ते दुनिया चालान कुल योग",
+}
+
+func subsetCases() []map[string]any {
+	files, err := fonts.Files()
+	if err != nil {
+		panic(err)
+	}
+	var out []map[string]any
+	for _, name := range []string{"LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSerif-Regular.ttf", "LiberationMono-Regular.ttf", "NotoSansArabic-Regular.ttf", "NotoSansHebrew-Regular.ttf", "NotoSansThai-Regular.ttf", "NotoSansDevanagari-Regular.ttf", "NotoSansSC-Regular.ttf"} {
+		// Parsed here and dropped, so the cases leave no font behind for the candidates' footprints.
+		f, err := typeset.ParseFont(files[name])
+		if err != nil {
+			panic(err)
+		}
+		var glyphs []any
+		seen := map[uint16]bool{}
+		add := func(r rune) {
+			if g, ok := f.Glyph(r); ok && !seen[g] {
+				seen[g] = true
+				glyphs = append(glyphs, json.Number(fmt.Sprint(g)))
+			}
+		}
+		if name == "NotoSansSC-Regular.ttf" {
+			for r := rune(0x4E00); len(glyphs) < 3000; r++ {
+				add(r)
+			}
+		} else {
+			for _, r := range samples[name] {
+				add(r)
+			}
+		}
+		out = append(out, map[string]any{"font": name, "glyphs": glyphs})
+	}
+	return out
+}
 
 func Of(part string) (Source, error) {
 	s, ok := Sources[part]

@@ -5,14 +5,16 @@ go 1.27.5
 replace github.com/ZhijieGears/report => ../
 
 require (
+	github.com/ZhijieGears/barcode v0.2.0
+	github.com/ZhijieGears/calendar v0.14.0
 	github.com/ZhijieGears/devkit/go v0.17.0
 	github.com/ZhijieGears/gearkit/go v0.10.0
 	github.com/ZhijieGears/report v0.0.0
+	seehuhn.de/go/membudget v0.8.0
+	seehuhn.de/go/sfnt v0.8.0
 )
 
 require (
-	github.com/ZhijieGears/barcode v0.2.0 // indirect
-	github.com/ZhijieGears/calendar v0.14.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dlclark/regexp2/v2 v2.13.3 // indirect
 	github.com/fatih/color v1.19.0 // indirect
@@ -44,7 +46,5 @@ require (
 	golang.org/x/text v0.45.0 // indirect
 	seehuhn.de/go/dag v1.0.1 // indirect
 	seehuhn.de/go/geom v0.8.0 // indirect
-	seehuhn.de/go/membudget v0.8.0 // indirect
 	seehuhn.de/go/postscript v0.8.0 // indirect
-	seehuhn.de/go/sfnt v0.8.0 // indirect
 )
