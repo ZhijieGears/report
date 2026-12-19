@@ -18,17 +18,20 @@ functions:
         complete: [JasperReports, BIRT]
         used: [JasperReports, ReportLab, pdfmake]
         best: {go: [maroto, gopdf], rust: [Typst], c_cpp: none, python: [ReportLab, WeasyPrint], java: [JasperReports], javascript: [pdfmake]}
-        new: [Typst, folio]
+        new: [Typst, folio, ferroreport]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
-      data: [liberation, noto-sans-sc, noto-sans-arabic, noto-sans-hebrew, noto-sans-thai, noto-sans-devanagari]
+      data: [liberation, noto-sans-sc, noto-sans-arabic, noto-sans-hebrew, noto-sans-thai, noto-sans-devanagari, typeset]
       candidates:
-        - {own: true, lang: go, cases: 9/9, uses: [github.com/go-text/typesetting v0.3.5, github.com/shopspring/decimal v1.6.0, github.com/ZhijieGears/barcode v0.2.0, github.com/ZhijieGears/calendar v0.14.0], note: "适配已定，不测：别的候选都没有通过适配。带区按块交给分页器，分页器只扣住一串要在一起的块（至多一页）；页数、组头里的组合计这类后来才知道的值画成表单 XObject，到时再写（internal/pdf）"}
-        - {name: JasperReports, project: "https://github.com/Jaspersoft/jasperreports", version: 7.1.1, lang: java, license: LGPL-3.0, fit: {extras: "子报表、交叉表的多层列、条件样式、图表、导出 Excel 与 HTML、表达式（Groovy 或 Java）", released: "2026-11-03", commits: 526, license_use: none, deploy: "单独的 JVM 服务；报表定义里是表达式，要编译执行", vulns: none}, why: "LGPL-3.0，库不能放进项目；带区的模型（title、pageHeader、columnHeader、group、detail、summary、evaluationTime）是这里的设计蓝本，只照概念，不照代码；定义里有表达式，与“定义是数据”相背"}
+        - {own: true, lang: go, cases: 9/9, uses: [typeset.wasm（harfrust 0.16.2、ICU4X 2.4.0）, github.com/go-text/typesetting v0.3.5, github.com/shopspring/decimal v1.6.0, github.com/ZhijieGears/barcode v0.2.0, github.com/ZhijieGears/calendar v0.14.0], note: "适配已定，不测：别的候选都没有通过适配。带区按块交给分页器，分页器只扣住一串要在一起的块（至多一页）；页数、组头里的组合计这类后来才知道的值画成表单 XObject，到时再写（internal/pdf）。十万行（2539 页）约 2.4 秒、存活堆 18 MB；CPU 的四分之一在排版模块（WebAssembly）里，比 ferroreport 原生慢约五倍，还没有优化"}
+        - {name: ferroreport, project: "https://github.com/cristianEncarnacion/ferroreport", version: 1.8.0, lang: rust, license: "MIT OR Apache-2.0", fit: {extras: "读 JasperReports 的 JRXML 6 与 7、自己的 .ferro 模板；Excel、Word、PowerPoint、ODS、ODT、CSV、HTML 输出；PDF/A、PDF/UA、签名、加密；图表、子报表", released: "2026-12-17", commits: 588, license_use: project, deploy: "Rust；进 Go 要编成 WebAssembly（wasm32-wasip1 编得过，模块 16.7 MB）", vulns: none}, why: "泰文、老挝文、高棉文、缅甸文不用词典断行（它的 README 写明），实测“ภาษาไทยเป็นภาษาที่มีเสียงวรรณยุกต์”在 60 pt 宽里断成“เสียงวรรณยุก|ต์”，把声调符号与词拆开：全球通用的 Gear 里是缺陷，过不了适配。别的都好：原生排十万行带“第 N 页共 M 页”与组合计（2364 页）0.48 秒、峰值 RSS 13.7 MB，同样的输入两次的 PDF 逐字节相同；模板是 JRXML，契约的 JSON 定义要先转成它"}
+        - {name: JasperReports, project: "https://github.com/Jaspersoft/jasperreports", version: 7.1.1, lang: java, license: LGPL-3.0, roles: [reference], fit: {extras: "子报表、交叉表的多层列、条件样式、图表、导出 Excel 与 HTML、表达式（Groovy 或 Java）", released: "2026-11-03", commits: 526, license_use: none, deploy: "单独的 JVM 服务；报表定义里是表达式，要编译执行", vulns: none}, why: "只当参照：LGPL-3.0，库不能放进项目，要 JVM；带区的模型（title、pageHeader、columnHeader、group、detail、summary、evaluationTime）是这里的设计蓝本，只照概念，不照代码；定义里有表达式，与“定义是数据”相背"}
         - {name: BIRT, project: "https://github.com/eclipse-birt/birt", version: 4.26.0, lang: java, license: EPL-2.0, fit: {extras: "设计器、数据源、脚本、图表、交叉表与多种输出", released: "2026-12-09", commits: 88, license_use: none, deploy: "单独的 JVM 服务，几百 MB 的运行时", vulns: none}, why: "EPL-2.0 是弱著作权许可，改了要公开；要 JVM 服务；报表里是 JavaScript 脚本"}
         - {name: Pentaho Reporting, project: "https://github.com/pentaho/pentaho-reporting", lang: java, why: "LGPL-2.1；要 JVM；近年只随 Pentaho 平台维护"}
         - {name: ReportLab, project: "https://www.reportlab.com/opensource/", version: 5.1.3, lang: python, license: BSD-3-Clause, fit: {extras: "Platypus 的流式文档、表格的重复行（repeatRows）、矢量图形、条码", released: "2026-12-01", commits: none, license_use: project, deploy: "Python 宿主里的 Gear；整份文档先排进内存", vulns: none}, why: "纯 Python 逐个对象排版，运行方式注定慢一个量级；双向文字与复杂文字的整形要另装 uharfbuzz；文档先整份排好再写，大报表内存不受限"}
         - {name: WeasyPrint, project: "https://github.com/Kozea/WeasyPrint", version: "70.0", lang: python, license: BSD-3-Clause, fit: {extras: "HTML 与 CSS 分页媒体（thead 重复、widows、orphans、counter(pages)）", released: "2026-09-08", commits: 476, license_use: project, deploy: "Python 宿主，要 Pango 与 HarfBuzz 的系统库（Pango 是 LGPL）", vulns: none}, why: "整份文档的盒树在内存里，十万行的报表内存跟着长；要 Pango 的系统库；纯 Python 的排版慢一个量级"}
-        - {name: Typst, project: "https://github.com/typst/typst", version: 0.15.1, lang: rust, license: Apache-2.0, roles: [reference], fit: {extras: "完整的排版语言：数学、参考文献、表格、图形、PDF/A 与带标签的 PDF", released: "2026-07-17", commits: 760, license_use: project, deploy: "Rust；当引擎要把生成的 Typst 标记编译成 PDF，在 Go 里要编成 WebAssembly（约 30 MB 的模块，还要带字体）", vulns: none}, why: "差分参照：同一份报表照它的标记画出，比读回的文字与位置（tests/sources/typst/）。不当实现：它把整份文档排完才导出，页数靠反复排版到不动点，十万行、几千页的报表内存跟着长，过不了有界内存的用例；生成标记再编译多一层转义与解析"}
+        - {name: Typst, project: "https://github.com/typst/typst", version: 0.15.1, lang: rust, license: Apache-2.0, roles: [reference], fit: {extras: "完整的排版语言：数学、参考文献、表格、图形、PDF/A 与带标签的 PDF", released: "2026-07-17", commits: 760, license_use: project, deploy: "Rust；当引擎要把生成的 Typst 标记编译成 PDF，在 Go 里要编成 WebAssembly（约 30 MB 的模块，还要带字体）", vulns: none}, why: "差分参照：同一份报表照它的标记画出，比读回的文字与位置（tests/sources/typst/）。不当引擎：整份文档排完才导出，内存随页数线性长，实测（bench/typst-scale，原生的发布版，与 TestBoundedMemory 一样的行）两千行 84 页峰值 RSS 92 MB、一万行 417 页 381 MB、两万行 834 页 741 MB、五万行 2084 页 1.79 GB（5.7 秒），每页约 0.88 MB；编成 32 位的 WebAssembly 后线性内存上限 4 GB，约四千五百页就到顶，契约的一万页排不出"}
+        - {name: baseline-pdf, project: "https://github.com/boxesandglue/baseline-pdf", version: v1.1.37, lang: go, license: BSD-3-Clause, fit: {extras: "PDF/A-3b 与 PDF/UA、附件、表单 XObject、textshape 的子集化", released: "2026-11-30", commits: 60, license_use: project, deploy: "进程内，纯 Go", vulns: none}, why: "只是写 PDF 的低层，没有带区与分页，作为 internal/pdf 的替代看：对象随写随出（Save），与自己写的一样能流式；可是内容流（TJ、矩形、XObject）仍由调用方拼，它只省对象的框架，剖析 TestBoundedMemory 里 internal/pdf 不含压缩约占 CPU 的 13%，大头是拼内容流；它的字体走 textshape 的整形与子集，与 typeset 的 harfrust 是两套。不测"}
+        - {name: tdewolff/canvas, project: "https://github.com/tdewolff/canvas", version: v0.0.0-20261216130104-4a6c3b3d28c0, lang: go, license: MIT, fit: {extras: "矢量画布、框里排文字、SVG、PNG、PDF 等多种输出", released: "2026-12-16", commits: 76, license_use: project, deploy: "进程内，纯 Go", vulns: none}, why: "文字用 go-text 整形（与 HarfBuzz 15/17，见 shaping），排版用它自己的文字框，换上就丢掉 typeset；一页在内存里画完再写，字体在结尾嵌入；没有带区与分页。不测"}
         - {name: FastReport OpenSource, project: "https://github.com/FastReports/FastReport", version: v2027.1.0, lang: other, license: MIT, fit: {extras: "设计器、数据源、脚本、交叉表、图表", released: "2026-10-12", commits: 34, license_use: project, deploy: "单独的 .NET 服务", vulns: none}, why: "要 .NET 运行时单独起服务；报表里是 C# 脚本；开源版的 PDF 导出只在商业版"}
         - {name: Stimulsoft Reports, project: "https://www.stimulsoft.com/", lang: other, why: "商业许可，不能放进项目"}
         - {name: unipdf, project: "https://github.com/unidoc/unipdf", version: v5.3.1, lang: go, license: "商业许可（要付费的 license key）", why: "商业许可，不能放进项目"}
@@ -38,7 +41,7 @@ functions:
         - {name: gofpdf, project: "https://github.com/jung-kurt/gofpdf", version: v1.0.1, lang: go, license: MIT, why: "仓库已归档（2019 年最后发布）；fpdf 与 phpdave11/gofpdf 是它的分支，同样不整形"}
         - {name: pdfcpu, project: "https://github.com/pdfcpu/pdfcpu", version: v0.16.4, lang: go, license: Apache-2.0, fit: {extras: "读写、加密、签名验证、从 JSON 生成页面与表单", released: "2026-10-27", commits: 320, license_use: project, deploy: "进程内，纯 Go；初始化时分配约 400 KiB", vulns: none}, why: "写的一侧是按 JSON 摆页面的元素，没有分页与带区；非拉丁文字要装进它的配置目录，不整形"}
         - {name: folio, project: "https://github.com/carlos7ags/folio", version: v0.11.1, lang: go, license: Apache-2.0, fit: {extras: "HTML 转 PDF、表单、签名、涂黑、PDF/A", released: "2026-12-18", commits: 791, license_use: project, deploy: "进程内，纯 Go 模块", vulns: none}, why: "生成一侧是 HTML 布局，整份文档先排进内存；没有分组合计与后算的页数，报表的语义要在它之上另写一遍，等于自己写"}
-        - {name: seehuhn go-pdf, project: "https://github.com/seehuhn/go-pdf", version: v0.8.0, lang: go, license: BSD-3-Clause, why: "写 PDF 的低层库（字体子集化含 CFF），没有分页与带区；它的字体子集化作为 subset 部分的候选"}
+        - {name: seehuhn go-pdf, project: "https://github.com/seehuhn/go-pdf", version: v0.8.0, lang: go, license: BSD-3-Clause, why: "写 PDF 的低层库（字体子集化含 CFF），没有分页与带区。作为 internal/pdf 的替代看：Writer.Put 与 OpenStream 随写随出，能流式；它的字体对象自己管字形与子集（重新编号），要用 typeset 排好的字形就得绕开它的字体层，剩下的只是对象的框架（见 baseline-pdf 一行的剖析）。它的子集化在 subset 部分比。不测"}
         - {name: okage, project: "https://github.com/xo/okage", version: v0.26.3, lang: go, license: BSD-3-Clause, why: "pdf 包是 krilla 的移植，整份文档在内存里攒好再写（chunk container），几千页的报表内存跟着长；没有分页与带区"}
         - {name: krilla, project: "https://github.com/LaurenzV/krilla", version: 0.8.2, lang: rust, license: Apache-2.0, why: "Typst 的 PDF 写出层，同样整份攒好再写；没有分页与带区；Rust 要编成 WebAssembly 带进来"}
         - {name: printpdf, project: "https://github.com/fschutt/printpdf", version: 0.13.4, lang: rust, license: MIT, why: "低层写 PDF（另有 HTML 布局），没有带区与分组；要编成 WebAssembly"}
@@ -60,7 +63,7 @@ functions:
         best: {go: none, rust: none, c_cpp: none, python: [pandas], java: [JasperReports], javascript: none}
         new: none
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
-      data: [liberation, noto-sans-sc, noto-sans-arabic, noto-sans-hebrew, noto-sans-thai, noto-sans-devanagari]
+      data: [liberation, noto-sans-sc, noto-sans-arabic, noto-sans-hebrew, noto-sans-thai, noto-sans-devanagari, typeset]
       candidates:
         - {own: true, lang: go, cases: 1/1, note: "适配已定，不测：别的候选都没有通过适配"}
         - {name: JasperReports, project: "https://github.com/Jaspersoft/jasperreports", version: 7.1.1, lang: java, license: LGPL-3.0, why: "LGPL-3.0，要 JVM；它的交叉表（列组、总计、列宽超页时 columnBreakOffset 续页）是设计的蓝本，只照概念"}
@@ -70,10 +73,8 @@ functions:
       note: >-
         一段文字在一个字体里整形：OpenType 的 GSUB 与 GPOS、阿拉伯文的连写、印度系文字的重排、泰文的上下标。用例：
         tests/sources/harfbuzz/bundled.json 的 17 段文字（拉丁、西里尔、希腊、阿拉伯、乌尔都、希伯来、天城、泰、中文、
-        日文假名，都用随 Gear 的字体），比 HarfBuzz 15.0.0 给的每个字形（编号、簇、步进、偏移）；另有 HarfBuzz 测试集
-        里 aots 与 text-rendering-tests 的 372 条（typeset/harfbuzz_test.go）。go-text 在 Noto Sans Arabic 的两处与
-        HarfBuzz 不同（tests/sources/harfbuzz/gotext-differs.json：独立的 ة 与 ن 不按 ccmp 拆成无点字母加点，用字体里
-        合成的字形），比对时照那份文件算作相同，要不要算由维护者定。一段文字算一个值。
+        日文假名，都用随 Gear 的字体），比 HarfBuzz 15.0.0 给的每个字形（编号、簇、步进、偏移），一处不同就不算过；
+        另有 HarfBuzz 测试集里 aots 与 text-rendering-tests 的 372 条（typeset/harfbuzz_test.go）。一段文字算一个值。
       refs:
         - {title: HarfBuzz, url: "https://github.com/harfbuzz/harfbuzz"}
         - {title: "OpenType 1.9.1", url: "https://learn.microsoft.com/en-us/typography/opentype/spec/"}
@@ -82,25 +83,29 @@ functions:
         standard: [HarfBuzz]
         complete: [HarfBuzz]
         used: [HarfBuzz]
-        best: {go: [go-text/typesetting], rust: [harfrust], c_cpp: [HarfBuzz], python: [uharfbuzz], java: none, javascript: [harfbuzzjs]}
-        new: [harfrust]
+        best: {go: [go-text/typesetting, textshape], rust: [harfrust], c_cpp: [HarfBuzz], python: [uharfbuzz], java: none, javascript: [harfbuzzjs]}
+        new: [harfrust, textshape]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
-      data: [liberation, noto-sans-sc, noto-sans-arabic, noto-sans-hebrew, noto-sans-thai, noto-sans-devanagari]
+      data: [liberation, noto-sans-sc, noto-sans-arabic, noto-sans-hebrew, noto-sans-thai, noto-sans-devanagari, typeset]
       candidates:
-        - {own: true, lang: go, cases: 17/17, uses: [github.com/go-text/typesetting v0.3.5], note: "typeset 用 go-text 的 HarfBuzz 移植整形；17/17 含 gotext-differs.json 的两处"}
-        - {name: harfrust, project: "https://github.com/harfbuzz/harfrust", version: 0.16.2, lang: rust, license: MIT, fit: {extras: "AAT（morx、kerx）、可变字体、wasm 整形器", coverage: "全部 Unicode 文字", released: "2026-11-27", commits: 726, license_use: project, deploy: "Rust；进 Go 要编成 WebAssembly（每个实例带一份字体数据）或单独的服务", vulns: none}, cases: 17/17, note: "原生测（bench/harfrust-native）；与 HarfBuzz 15.0.0 逐个字形相同，包括 go-text 不同的两处"}
+        - {own: true, lang: go, cases: 17/17, uses: [typeset.wasm（harfrust 0.16.2，data/typeset）], note: "harfrust 编成 WebAssembly（typeset.wasm，与 ICU4X 的断行一起，2.2 MB），经 gearkit 的 wasmpool 调；字体在每个实例里第一次用到时拷进一份。与 HarfBuzz 逐个字形相同，HarfBuzz 测试集的 372 条全过"}
+        - {name: harfrust, project: "https://github.com/harfbuzz/harfrust", version: 0.16.2, lang: rust, license: MIT, fit: {extras: "AAT（morx、kerx）、可变字体、wasm 整形器", coverage: "全部 Unicode 文字", released: "2026-11-27", commits: 726, license_use: project, deploy: "Rust；进 Go 编成 WebAssembly（自己写的就是这样交付）", vulns: none}, cases: 17/17, note: "原生测（bench/harfrust-native），量 WebAssembly 交付比原生多花多少"}
+        - {name: go-text/typesetting, project: "https://github.com/go-text/typesetting", version: v0.3.5, lang: go, license: "Unlicense OR BSD-3-Clause", fit: {extras: "字体解析、断行、双向游程", coverage: "全部 Unicode 文字（Unicode 17.0 的数据）", released: "2026-09-04", commits: 223, license_use: project, deploy: "进程内，纯 Go", vulns: none}, cases: 15/17, note: "上一版的整形。Noto Sans Arabic 里独立的 ة 与 ن 不按 ccmp 拆成无点字母加点，用了字体里合成的字形，后面的 kern 偏移随之不同；没有证明画出来一样，按缺陷算，因此换成 harfrust。计时只作对照"}
+        - {name: textshape, project: "https://github.com/boxesandglue/textshape", version: v0.0.23, lang: go, license: MIT, fit: {extras: "HarfBuzz 的纯 Go 移植（自称过 HarfBuzz 的 5131 条测试），子集化含 CFF 与 CFF2", coverage: "全部 Unicode 文字", released: "2026-11-30", commits: 37, license_use: project, deploy: "进程内，纯 Go", vulns: none}, cases: 16/17, note: "希伯来文带点的“שָׁלוֹם עוֹלָם”把字母与点合成预组字形，HarfBuzz 保留字母加点；按缺陷算。计时只作对照"}
         - {name: HarfBuzz, project: "https://github.com/harfbuzz/harfbuzz", version: 15.0.0, lang: c_cpp, license: MIT, roles: [reference], fit: {extras: "全部整形功能、子集化（hb-subset）", released: "2026-11-19", commits: 3163, license_use: project, deploy: "C++ 库；进 Go 要 cgo 或编成 WebAssembly", vulns: none}, why: "差分参照：经 uharfbuzz 0.57.0 跑的输出存在 tests/sources/harfbuzz/bundled.json；整形的标准实现"}
         - {name: uharfbuzz, project: "https://github.com/harfbuzz/uharfbuzz", version: 0.57.0, lang: python, license: Apache-2.0, why: "HarfBuzz 的 Python 绑定，用来生成参照，同源"}
         - {name: rustybuzz, project: "https://github.com/harfbuzz/rustybuzz", version: 0.20.1, lang: rust, license: MIT, why: "仓库已归档，由 harfrust 接替"}
         - {name: harfbuzzjs, project: "https://github.com/harfbuzz/harfbuzzjs", lang: javascript, why: "HarfBuzz 编成 WebAssembly 给 JavaScript 用，同源；要 JS 运行时"}
-        - {name: go-text/typesetting, project: "https://github.com/go-text/typesetting", version: v0.3.5, lang: go, license: "Unlicense OR BSD-3-Clause", why: "自己写的整形就是它（见上一行的 uses），不另列读数"}
         - {name: seehuhn sfnt, project: "https://github.com/seehuhn/go-sfnt", version: v0.8.0, lang: go, license: BSD-3-Clause, why: "只有 GSUB 与 GPOS 查表（Layouter），没有阿拉伯文、印度系文字的整形器：复杂文字的用例过不了"}
     - part: lines
       status: 进行中
       note: >-
-        一段文字排成行：Unicode 双向算法（UAX 9）定方向与显示顺序，UAX 14 定能断行的地方，按宽度贪心地填，整词放不下
-        时在字素簇（UAX 29）处断；每行的字形按显示顺序给出，行尾的空白不算宽度。用例：Unicode 17.0 的 LineBreakTest
-        与 BidiCharacterTest 全部（typeset/unicode_test.go）与报表用例里的折行。一段文字算一个值。
+        一段文字排成行：Unicode 双向算法（UAX 9）定方向与显示顺序，UAX 14 定能断行的地方（泰文、老挝文、高棉文、缅甸文
+        这些 SA 类的文字按词典），按宽度贪心地填，整词放不下时在字素簇（UAX 29）处断；每行的字形按显示顺序给出，
+        行尾的空白不算宽度。比的是断行点：tests/sources/icu/sa.json 里《世界人权宣言》泰、老挝、高棉、缅甸文的 244 段，
+        SA 字符之间的断行点与 ICU4C 78.3 的词界在一段里两边各有九成以上相同才算过（词典的词表不同，个别词分法不同）。
+        另有 Unicode 18.0 的 LineBreakTest、GraphemeBreakTest、BidiTest、BidiCharacterTest 全部（typeset/unicode_test.go）。
+        一段文字算一个值。
       refs:
         - {title: "UAX 9, Unicode Bidirectional Algorithm", url: "https://www.unicode.org/reports/tr9/"}
         - {title: "UAX 14, Unicode Line Breaking Algorithm", url: "https://www.unicode.org/reports/tr14/"}
@@ -109,21 +114,22 @@ functions:
         standard: [ICU]
         complete: [ICU, ICU4X]
         used: [ICU]
-        best: {go: [go-text/typesetting], rust: [parley, cosmic-text], c_cpp: [ICU], python: none, java: [ICU], javascript: none}
-        new: [parley]
+        best: {go: [go-text/typesetting], rust: [ICU4X, parley, cosmic-text], c_cpp: [ICU], python: none, java: [ICU], javascript: none}
+        new: [ICU4X, parley]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      data: [typeset]
       candidates:
-        - {own: true, lang: go, note: "断行点用 go-text v0.3.5 的 segmenter，双向算法用 typeset/internal/bidi（go-text 的 bidi 拷贝，补上逐字的层级），填行与重排自己写"}
-        - {name: go-text/typesetting, project: "https://github.com/go-text/typesetting", version: v0.3.5, lang: go, license: "Unlicense OR BSD-3-Clause", why: "它的 shaping.LineWrapper 与 bidi 包给的游程只带方向的奇偶，不带层级：BidiCharacterTest 里嵌套三层以上的 65 行显示顺序错（换成拷贝的那一份后全过）"}
-        - {name: ICU, project: "https://github.com/unicode-org/icu", version: "79.1", lang: c_cpp, license: Unicode-3.0, why: "断行与双向的参照实现；Unicode 的测试文件就是它们的标准，用例直接用测试文件；要 cgo"}
-        - {name: ICU4X, project: "https://github.com/unicode-org/icu4x", version: 2.4.0, lang: rust, license: Unicode-3.0, why: "icu_segmenter 带泰文等的词典断行；要编成 WebAssembly，只给断行点，不排行"}
+        - {own: true, lang: go, cases: 231/244, uses: [github.com/go-text/typesetting v0.3.5, typeset.wasm（ICU4X 2.4.0 icu_segmenter 的词典）], note: "UAX 14 的规则用 go-text 的 segmenter（Unicode 17.0 的规则，Unicode 18.0 的测试里 LineBreakTest 30 行、GraphemeBreakTest 10 行不同，列在 typeset/testdata/unicode/known-differences.txt，测试守着只有这些不同），SA 的一串字符交给 ICU4X 的词典（编进 typeset.wasm）；双向算法用 typeset/internal/bidi（go-text 的 bidi 拷贝，补上逐字的层级，类别表从 UCD 18.0 生成），BidiTest 与 BidiCharacterTest 全过。全书四种文字与 ICU4C 的断行点相同的比例 97.8% 到 99.1%。ICU4X 的 LSTM 模型只有 73% 到 95%、慢 54 倍，没有收进模块"}
+        - {name: go-text/typesetting, project: "https://github.com/go-text/typesetting", version: v0.3.5, lang: go, license: "Unlicense OR BSD-3-Clause", fit: {extras: "字体解析、整形、双向游程", coverage: "Unicode 17.0 的规则", released: "2026-09-04", commits: 223, license_use: project, deploy: "进程内，纯 Go", vulns: none}, cases: 0/244, why: "SA 类按字母处理，泰文等的长句一个断行点也没有；另外它的 shaping.LineWrapper 与 bidi 包给的游程只带方向的奇偶，不带层级，BidiCharacterTest 里嵌套三层以上的 65 行显示顺序错。自己写的用它的 UAX 14 规则，SA 之外与它相同"}
+        - {name: ICU4X 原生, project: "https://github.com/unicode-org/icu4x", version: 2.4.0, lang: rust, license: Unicode-3.0, fit: {extras: "全部 UAX 14 规则加 SA 的词典与 LSTM、字素与词的切分", coverage: "Unicode 18.0", released: "2026-10-22", commits: 932, license_use: project, deploy: "Rust；进 Go 要编成 WebAssembly（自己写的只把 SA 的部分这样交付）", vulns: none}, cases: 231/244, note: "原生测（bench/icu4x-native），量 WebAssembly 交付比原生多花多少，定要不要把词典移植成纯 Go（Unicode-3.0 许可允许）。它的 UAX 14 规则在默认选项下与 LineBreakTest-18.0.0 有 330 行不同（go-text 30 行），所以规则部分不用它"}
+        - {name: ICU, project: "https://github.com/unicode-org/icu", version: "78.3", lang: c_cpp, license: Unicode-3.0, roles: [reference], why: "差分参照：Node.js 24.21.0 的 Intl.Segmenter（ICU4C 78.3）给的词界存在 tests/sources/icu/sa.json（tests/sources/icu/sa.mjs）；要 cgo"}
         - {name: parley, project: "https://github.com/linebender/parley", version: v0.14.0, lang: rust, license: "Apache-2.0 OR MIT", why: "完整的段落排版（harfrust 整形、ICU4X 断行）；它的时间主要在整形，整形另在 shaping 部分比 harfrust；要编成 WebAssembly 并在每个实例里带字体"}
         - {name: cosmic-text, project: "https://github.com/pop-os/cosmic-text", version: 0.19.0, lang: rust, license: "Apache-2.0 OR MIT", why: "同 parley：整形用 rustybuzz（已归档）；要编成 WebAssembly"}
         - {name: unicode-linebreak, project: "https://github.com/axelf4/unicode-linebreak", version: 0.1.5, lang: rust, license: Apache-2.0, why: "2023 年以后没有发布，停在旧的 Unicode 版本"}
     - part: subset
       status: 进行中
       note: >-
-        从一个 TrueType 字体切出用到的字形嵌进 PDF。用例：从随 Gear 的九个字体各切一份（一段文字的字形；Noto Sans SC
+        从一个字体切出用到的字形嵌进 PDF。用例：从随 Gear 的九个字体各切一份（一段文字的字形；Noto Sans SC
         取它映射的前 3000 个表意字），子集里每个要的字形的步进与外框要等于原字体的（复合字形的外框要它的部件，
         bench/adapt/seehuhn 用 seehuhn sfnt 读）。一份子集算一个值。
       refs:
@@ -133,13 +139,15 @@ functions:
         standard: [hb-subset]
         complete: [fontTools]
         used: [fontTools, hb-subset]
-        best: {go: [seehuhn sfnt], rust: [subsetter, allsorts], c_cpp: [hb-subset], python: [fontTools], java: none, javascript: none}
-        new: [subsetter]
+        best: {go: [seehuhn sfnt, textshape, tdewolff/font], rust: [subsetter, allsorts], c_cpp: [hb-subset], python: [fontTools], java: none, javascript: none}
+        new: [subsetter, textshape]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
         - {own: true, lang: go, cases: 9/9, note: "字形保留原编号（不用的在 loca 里长度为零），所以页面在子集切出之前就能写；只收 glyf 的字体，CFF 的字体报错"}
         - {name: seehuhn sfnt, project: "https://github.com/seehuhn/go-sfnt", version: v0.8.0, lang: go, license: BSD-3-Clause, fit: {extras: "CFF 与 CFF2 的子集、可变字体的实例化、保留 GSUB 与 GPOS 的闭包", released: "2026-11-10", commits: 155, license_use: project, deploy: "进程内，纯 Go（seehuhn.de/go 的 postscript、geom 等）", vulns: none}, cases: 9/9, note: "字形重新编号：页面要等子集切出后才能写字形编号，流式写 PDF 时要留到最后改写内容流"}
-        - {name: subsetter, project: "https://github.com/typst/subsetter", version: 0.2.6, lang: rust, license: "Apache-2.0 OR MIT", why: "Typst 与 krilla 的子集化；一份文档每个字体切一次，毫秒级，为它编 WebAssembly 并另发数据，部署成本不相称"}
+        - {name: textshape, project: "https://github.com/boxesandglue/textshape", version: v0.0.23, lang: go, license: MIT, fit: {extras: "HarfBuzz 的 hb-subset 移植：CFF 与 CFF2（含 CID 字体）、可变字体的实例化、保留编号（FlagRetainGIDs）", released: "2026-11-30", commits: 37, license_use: project, deploy: "进程内，纯 Go", vulns: none}, cases: 9/9, note: "保留原编号，与自己写的一样页面能先写；还收 CFF 与 CFF2 的字体，自己写的只收 glyf"}
+        - {name: tdewolff/font, project: "https://github.com/tdewolff/font", version: v0.0.0-20261010204837-88a7f6b56918, lang: go, license: MIT, fit: {extras: "CFF 的子集（CFF2 不收）、WOFF 与 WOFF2", released: "2026-10-10", commits: 20, license_use: project, deploy: "进程内，纯 Go", vulns: none}, cases: 9/9, note: "tdewolff/canvas 用的那一个；字形重新编号，与 seehuhn 一样要等子集切出再写页面的字形编号"}
+        - {name: subsetter, project: "https://github.com/typst/subsetter", version: 0.2.6, lang: rust, license: "MIT OR Apache-2.0", fit: {extras: "Typst 与 krilla 的子集化，CFF 与可变字体的实例化", released: "2026-06-04", commits: 26, license_use: project, deploy: "Rust；进 Go 要编进 typeset.wasm（字体已经在每个实例里）", vulns: none}, cases: 9/9, note: "原生测（bench/subsetter-native，读子集用它依赖的 skrifa 0.42.1）；字形重新编号（GlyphRemapper）"}
         - {name: allsorts, project: "https://github.com/yeslogic/allsorts", version: v0.17.0, lang: rust, license: Apache-2.0, why: "同上，要编成 WebAssembly；部署成本不相称"}
         - {name: hb-subset, project: "https://github.com/harfbuzz/harfbuzz", version: 15.0.0, lang: c_cpp, license: MIT, why: "HarfBuzz 的子集化；要 cgo 或 WebAssembly，部署成本不相称"}
         - {name: fontTools, project: "https://github.com/fonttools/fonttools", version: 4.69.1, lang: python, license: MIT, why: "功能最全（pyftsubset），纯 Python 慢一个量级；要 Python 宿主"}
@@ -170,7 +178,8 @@ functions:
       status: 进行中
       note: >-
         按预印纸的坐标（毫米，左上角起）写字段：打印机的校准偏移、放不下时缩小、换行或截断、一格一字，预览时铺表单的
-        底图。用例：tests/cases/renderOverprint.json（字段的字号与行由 tests/make 照 Liberation Mono 的字宽算出），
+        底图，底图放在只在屏幕上显示、不打印的可选内容组里（ISO 32000-1 8.11.4.4，TestPreviewBackgroundIsNotPrinted 用
+        Ghostscript 照打印与照屏幕各画一次核对）。用例：tests/cases/renderOverprint.json（字段的字号与行由 tests/make 照 Liberation Mono 的字宽算出），
         另有按毫米核对读回位置的金样测试。一页一个值。
       refs:
         - {title: "ISO 32000-1:2008, PDF 1.7 (user space, 1/72 inch)", url: "https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf"}
@@ -181,10 +190,13 @@ functions:
         best: {go: [gopdf], rust: none, c_cpp: none, python: [ReportLab], java: [JasperReports], javascript: [pdf-lib]}
         new: none
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
-      data: [liberation, noto-sans-sc, noto-sans-arabic, noto-sans-hebrew, noto-sans-thai, noto-sans-devanagari]
+      data: [liberation, noto-sans-sc, noto-sans-arabic, noto-sans-hebrew, noto-sans-thai, noto-sans-devanagari, typeset]
       candidates:
         - {own: true, lang: go, cases: 2/2, note: "适配已定，不测：别的候选都没有通过适配；与报表共用排版与写 PDF"}
         - {name: gopdf, project: "https://github.com/signintech/gopdf", version: v0.40.0, lang: go, license: MIT, why: "能按坐标写字，没有缩小、换行到框、一格一字；不整形，复杂文字的字段过不了"}
         - {name: ReportLab, project: "https://www.reportlab.com/opensource/", version: 5.1.3, lang: python, license: BSD-3-Clause, why: "canvas 能按坐标写，缩到框里要自己量；要 Python 宿主；不整形"}
         - {name: JasperReports, project: "https://github.com/Jaspersoft/jasperreports", version: 7.1.1, lang: java, license: LGPL-3.0, why: "LGPL-3.0，要 JVM"}
         - {name: pdf-lib, project: "https://github.com/Hopding/pdf-lib", version: 1.17.1, lang: javascript, license: MIT, why: "要 Node.js 服务；不整形；2021 年以后没有发布"}
+        - {name: baseline-pdf, project: "https://github.com/boxesandglue/baseline-pdf", version: v1.1.37, lang: go, license: BSD-3-Clause, why: "写 PDF 的低层，作为套打与报表共用的 internal/pdf 的替代看，理由同 banded 部分的这一行：只省对象的框架，字体走 textshape 的另一套"}
+        - {name: seehuhn go-pdf, project: "https://github.com/seehuhn/go-pdf", version: v0.8.0, lang: go, license: BSD-3-Clause, why: "同 banded 部分的这一行：要用 typeset 排好的字形就得绕开它的字体层"}
+        - {name: tdewolff/canvas, project: "https://github.com/tdewolff/canvas", version: v0.0.0-20261216130104-4a6c3b3d28c0, lang: go, license: MIT, why: "同 banded 部分的这一行：文字用 go-text 整形与它自己的文字框，换上就丢掉 typeset"}

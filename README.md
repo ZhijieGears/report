@@ -28,20 +28,21 @@
 
 ## 怎样排
 
-- **流式、内存有界**：行一条条经过（`ops.Rows`，契约里的行之外也能接别的来源）。每个带区实例排成一块，分页器只扣住一串要在一起的块（组头与前几行、末几行与组尾、保持在一起的组），至多一页；更长的就照来照放。每页写完就把内容流交给输出（`internal/pdf`），只留下页对象的编号。`TestBoundedMemory`：两万行（508 页）与十万行（2539 页）的存活堆一样大（约 66 MB，大多是解析好的字体）。
+- **流式、内存有界**：行一条条经过（`ops.Rows`，契约里的行之外也能接别的来源）。每个带区实例排成一块，分页器只扣住一串要在一起的块（组头与前几行、末几行与组尾、保持在一起的组），至多一页；更长的就照来照放。每页写完就把内容流交给输出（`internal/pdf`），只留下页对象的编号。`TestBoundedMemory`：两万行（508 页）与十万行（2539 页）的 Go 存活堆一样大（15.5 MB 与 18 MB）；排版模块的线性内存在 Go 堆之外，随用到的字体长，不随行数长。
 - **后来才知道的值**：页数、组头里的组合计、标题与页眉里的报表合计、页眉里的本页合计画成表单 XObject（ISO 32000-1 8.10），页面现在就引用它，值知道了再写出它的内容；这样的文字不能撑高带区，放不下就截。
 - **分页规则**：带区不跨页；放不下就换页；`keep_together` 的组放得下一页就不拆；`orphans` 行之内不让组头独自留在页脚，`widows` 行之内不让组的最后几行独自到新页；`new_page` 每组从新页起；`repeat_header` 的组头在续页的顶上重画。规则写在契约里，`tests/make` 照它独立算出期望的每一页。
-- **同样的请求，同样的字节**：不写日期；文件标识是内容的 SHA-256；字体子集的标签由字形算出；压缩用 Go 1.27.5 的 zlib。
+- **同样的请求，同样的字节**：不写日期；文件标识是内容的 SHA-256；字体子集的标签由字形算出；压缩用 Go 1.27.5 的 zlib，默认级别（比最高级别快 13%、文件大 1.2%），一个压缩器对每个流 `Reset` 重用（每个流新建一个要清约 1 MB 的表，曾占长报表十分之一的 CPU）。
 - **数与日期**：数、百分数、金额按 CLDR 48（`internal/numfmt`，由 cldr-json 48.0.0 生成的常量表，银行家舍入）；日期交给 calendar 这个 Gear 的 `formatDateText`（`needs`），一件事只在一处做。条码交给 barcode 这个 Gear 编码（`encodeLinear`、`encodeMatrix`），这里把模块画成矢量矩形。图表由调用方先用 chart 这个 Gear 画成 PNG，作为 `images` 里的一张图交来。
 - **限额**（不可信的定义与数据）：20 万行、1 万页、8 层分组、每格 1 万个字符、交叉表 1000 列与 100 万格、每张图 2500 万像素；时间预算每 256 行查一次。
 
 ## 排版层：`typeset`
 
-`typeset` 是给 report、pdf、chart、printcmd 共用的排版，先放在这里，不带报表的任何类型，可以整个搬成共用库：
+`typeset` 是给 report、pdf、chart、printcmd 共用的排版，先放在这里，不带报表的任何类型，可以整个搬成共用库。整形与东南亚文字的断行在一个 WebAssembly 模块里（`typeset.wasm`，原始文件，源码 [`data/typeset`](data/typeset)，`build.sh` 离线可重现地编，2.2 MB），经 gearkit 的 `wasmpool` 调，`typeset.Engine` 管实例（Gear 里至多四个）：
 
-- **字体**：读 TrueType 与 OpenType（go-text/typesetting v0.3.5 的解析），度量取 hhea（或 OS/2 的 USE_TYPO_METRICS），字体集合按顺序回退：字体缺的字取集合里第一个有它、字重与斜体相同的字体。
-- **整形**：go-text/typesetting v0.3.5 的 HarfBuzz 移植。HarfBuzz 测试集的 aots 与 text-rendering-tests 372 条全过；随 Gear 的字体上 17 段文字与 HarfBuzz 15.0.0 逐个字形相同，只有 Noto Sans Arabic 里独立的 ة 与 ن 两处不同（[`tests/sources/harfbuzz/gotext-differs.json`](tests/sources/harfbuzz/gotext-differs.json)：go-text 不按 ccmp 拆成无点字母加点，用字体里合成的字形）。
-- **双向与断行**：UAX 9 用 [`typeset/internal/bidi`](typeset/internal/bidi)，是 go-text 的 bidi 拷贝，补上逐字的嵌入层级（原包的游程只带方向的奇偶，嵌套三层以上显示顺序错），Unicode 17.0 的 BidiCharacterTest 全过；UAX 14 用 go-text 的 segmenter，LineBreakTest 全过；整词放不下时在字素簇处断。泰文、老挝文、高棉文、缅甸文没有词典断行（UAX 14 的 SA 类按字母处理），长句只在空格与字素簇处断。
+- **字体**：自己读 sfnt 的表（cmap 格式 12 与 4、name、hhea 或 OS/2 的 USE_TYPO_METRICS、OS/2 的粗斜体），字体集合按顺序回退：字体缺的字取集合里第一个有它、字重与斜体相同的字体。字体的字节在每个实例里第一次用到时拷进模块一份。
+- **整形**：harfrust 0.16.2（HarfBuzz 项目的 Rust 移植），文字按 ICU4X 2.4 的 Script 属性分段（Common、Inherited 随前一段）。随 Gear 的字体上 17 段文字与 HarfBuzz 15.0.0 逐个字形相同（编号、簇、步进、偏移），HarfBuzz 测试集的 aots 与 text-rendering-tests 372 条全过。
+- **双向**：UAX 9 用 [`typeset/internal/bidi`](typeset/internal/bidi)，是 go-text 的 bidi 拷贝，补上逐字的嵌入层级（原包的游程只带方向的奇偶，嵌套三层以上显示顺序错），类别表由 `go generate` 从 UCD 18.0 生成（`gen/` 按 SHA-256 核对下载的文件）；按段落分隔符分段。Unicode 18.0 的 BidiTest 与 BidiCharacterTest 全过。
+- **断行**：UAX 14 的规则用 go-text v0.3.5 的 segmenter（Unicode 17.0 的规则）；SA 类（泰文、老挝文、高棉文、缅甸文等）的一串字符交给 ICU4X 2.4 的词典。Unicode 18.0 的 LineBreakTest 有 30 行、GraphemeBreakTest 有 10 行与 17.0 的规则不同（表意空格在 GL 前、软连字符 HH、东亚的组合符号、GB9c 扩到更多的连接符），列在 [`typeset/testdata/unicode/known-differences.txt`](typeset/testdata/unicode/known-differences.txt)，测试守着只有这些不同。ICU4X 自己的 UAX 14 规则在默认选项下与 18.0 的测试有 330 行不同，所以只用它的词典。整词放不下时在字素簇处断。
 - **子集**：TrueType 的子集保留原字形编号（ISO 32000-1 9.7.4.2 的 CIDToGIDMap Identity），页面在子集切出之前就能写；CFF 轮廓的字体报错。
 
 ## 字体
@@ -55,13 +56,16 @@
 | `noto-sans-arabic`、`noto-sans-hebrew` | Noto Sans Arabic 2.013、Hebrew 3.001，常规与粗体 | 与 chart 的同名文件逐字节相同 |
 | `noto-sans-thai`、`noto-sans-devanagari` | Noto Sans Thai 2.002、Devanagari 2.007，常规与粗体 | 新的 |
 
-`sans-serif`、`serif`、`monospace` 对应 Liberation 的三族。中文没有粗体（Noto Sans SC 只带字重 400）。没有字体的字（表情符号等）画成缺字框，报 `missing_glyph`。Noto Sans SC 解析后约占 35 MB 堆（go-text 在解析时读进全部字形），是加载最重的单位。
+`sans-serif`、`serif`、`monospace` 对应 Liberation 的三族。中文没有粗体（Noto Sans SC 只带字重 400）。没有字体的字（表情符号，以及老挝文、高棉文、缅甸文等还没有字体的文字）画成缺字框，报 `missing_glyph`。字体由 `typeset` 自己读表，只留 cmap 的区间与度量，字节仍在数据包的内存映射里。
+
+第七个原始文件 `typeset` 是排版模块 `typeset.wasm`（harfrust 0.16.2、ICU4X 2.4.0，MIT、Apache-2.0、Unicode-3.0），`typeset` 单位把它编译好。
 
 ## 用例怎样核对
 
 - `tests/cases/` 的期望值由 [`tests/make`](tests/make) 照契约的规则写出：每页读回的文字（pdftotext 按行分组，测试里才用）、页数、警告、套打的字号与行；分页由那里独立写的参照算出，字宽取字体的步进（Liberation Mono 每字 1229/2048 em，Noto Sans SC 的表意字 1 em）。
-- **差分参照**：Typst 0.15.1 照 [`tests/sources/typst/grouped.typ`](tests/sources/typst/grouped.typ) 排同一份分组报表，页数、每页的词与次序相同，每个词的左边在 0.5 pt 内、基线在 1 pt 内（`TestMatchesTypst`）；ICU 78.3 写的 5922 个数（[`tests/sources/icu/numbers.json`](tests/sources/icu/numbers.json)，只有 fr-CH 的分组符号照 CLDR）；HarfBuzz 15.0.0 的整形（[`tests/sources/harfbuzz/bundled.json`](tests/sources/harfbuzz/bundled.json)）。
-- **行为**：同样的请求同样的字节、十万行的内存有界、时间预算用完回 `gear.timeout`、恶意与错误的定义和数据（多出的单元格、不合格式的数、超过页数与交叉表的列）、套打的位置按毫米核对（`TestOverprintPositionsInMillimetres`）。
+- **差分参照**：Typst 0.15.1 照 [`tests/sources/typst/grouped.typ`](tests/sources/typst/grouped.typ) 排同一份分组报表，页数、每页的词与次序相同，每个词的左边在 0.5 pt 内、基线在 1 pt 内（`TestMatchesTypst`）；ICU 78.3 写的 5922 个数（[`tests/sources/icu/numbers.json`](tests/sources/icu/numbers.json)，只有 fr-CH 的分组符号照 CLDR）；HarfBuzz 15.0.0 的整形（[`tests/sources/harfbuzz/bundled.json`](tests/sources/harfbuzz/bundled.json)）；ICU4C 78.3 在《世界人权宣言》泰、老挝、高棉、缅甸文里的词界（[`tests/sources/icu/sa.json`](tests/sources/icu/sa.json)，原文在 `tests/sources/icu/udhr`，来自 UDHR in XML 项目）：每种文字两边的断行点各有 97% 以上相同（实测 97.8% 到 99.1%，`TestSABreaksAgreeWithICU4C`），泰文的一句在窄栏里只在词界换行（`TestThaiWrapsBetweenWords`）。
+- **Unicode 的测试文件**：18.0.0 的 LineBreakTest、GraphemeBreakTest、BidiTest、BidiCharacterTest（压缩后放在 `typeset/testdata/unicode`，Unicode 许可证随附）。
+- **行为**：同样的请求同样的字节、十万行的内存有界、时间预算用完回 `gear.timeout`、恶意与错误的定义和数据（多出的单元格、不合格式的数、超过页数与交叉表的列）、套打的位置按毫米核对（`TestOverprintPositionsInMillimetres`）、预览的底图照打印画时不出现、照屏幕画时出现（`TestPreviewBackgroundIsNotPrinted`，Ghostscript 的 `-dPrinted`；CI 装 `ghostscript` 与 `poppler-utils`）。
 
 ## 候选与选择
 
@@ -72,17 +76,19 @@
 - `bench/compare/parts.go`：每个部分的 `Part`，列出候选（`Name`、`Footprint`、它的 `Prepare` 与 `Run`；没通过适配、不计时的候选不写 `Footprint`，只跑正确性测试，`bench/list` 照样列出它、程序名留空）；结果不能按 JSON 原样比的（像素、有损编码）写 `Check`，代替原样比较。
 - `bench/footprint/<程序>/main.go`：只有一行 `measure.Run(<部分名>, <候选>.Prepare, <候选>.Run)`，`baseline` 是 `measure.Run("", nil, nil)`。`measure` 带着每个程序共有的部分（Gear 的 `gen`、读用例），所以 `baseline` 不会比候选重；测试守着每个程序都从 `measure` 起。
 - `bench/load`：量加载（`gearbench -load`）：装上已发布的数据包，项目提供的表（`gear.yaml` 的 `provided`）从 `tests/data/<表>.csv` 的样例行建出来。
-- 别的语言按原生方式量的候选列在 `bench/native.yaml`：harfrust（`bench/harfrust-native`，Rust，`run.sh` 用 `bench/fonts.sh` 从 gearkit 的缓存解出同样的字体）。
+- 别的语言按原生方式量的候选列在 `bench/native.yaml`：harfrust（`bench/harfrust-native`）、subsetter（`bench/subsetter-native`，用例由 `go run ./cases/dump subset` 交给它）、ICU4X 的断行（`bench/icu4x-native`），都是 Rust，`run.sh` 用 `bench/fonts.sh` 从 gearkit 的缓存解出同样的字体。
+- `bench/typst-scale`：Typst 当引擎时的内存，`gen.py` 写出与 `TestBoundedMemory` 一样的行的标记，`run.sh` 量各个行数的页数、时间与峰值 RSS。
 
 现在的结论（每个候选的适配与理由在 `candidates.yaml`，各部分都还在比，没有合进 `main`）：
 
-- banded、crosstab、overprint、numbers、lines：只有自己写的通过适配，不测。别的报表引擎要么许可不能用（JasperReports、BIRT）、要么要另起 JVM、.NET 或 Node.js 的服务、要么整份文档在内存里排（Typst、ReportLab、WeasyPrint、maroto、okage 与 krilla 的 PDF 写出），过不了有界内存的用例；Go 的 PDF 库（gopdf、fpdf、maroto）不整形，复杂文字的用例过不了。Typst 当差分参照。
-- shaping：自己写（go-text）17/17（含两处已知的不同）与 harfrust（原生）17/17 都可计时。harfrust 与 HarfBuzz 逐个字形相同，若原生明显更快，下一步量它编成 WebAssembly 的交付形态（每个实例要带一份字体）。
-- subset：自己写与 seehuhn sfnt 都 9/9，可计时。seehuhn 重新编号字形，用它就要等子集切出再写页面的内容流，流式写 PDF 时代价大，即使更快也要把这点算进适配。
+- banded、crosstab、overprint、numbers：只有自己写的通过适配，不测。别的报表引擎要么许可不能用（JasperReports、BIRT，JasperReports 当模型的参照）、要么要另起 JVM、.NET 或 Node.js 的服务、要么整份文档在内存里排（Typst 实测每页约 0.88 MB，五万行 1.79 GB；ReportLab、WeasyPrint、maroto），过不了有界内存的用例；Go 的 PDF 库（gopdf、fpdf、maroto）不整形。ferroreport 1.8.0 最接近：流式、harfrust 整形、第 N 页共 M 页、确定的输出，原生十万行 0.48 秒、13.7 MB，比自己写的快约五倍；但泰文等不用词典断行，把词拆开，过不了适配。写 PDF 的低层（baseline-pdf、seehuhn go-pdf、tdewolff/canvas）不替换 `internal/pdf`：剖析里 `internal/pdf` 不含压缩约占 13% 的 CPU，大头是拼内容流，换了也要自己拼。
+- shaping：自己写（harfrust 编成 WebAssembly）17/17、harfrust 原生 17/17 可计时；go-text 15/17、textshape 16/17 只作对照。
+- lines：自己写（go-text 的规则加 ICU4X 的词典，WebAssembly）231/244、ICU4X 原生 231/244 可计时，量 WebAssembly 比原生多花多少、要不要把词典移植成纯 Go；go-text 0/244。
+- subset：自己写、seehuhn sfnt、textshape、tdewolff/font、subsetter（原生）都 9/9，可计时。保留原编号的只有自己写的与 textshape，页面能在子集切出之前写；textshape 还收 CFF 与 CFF2。
 
 ## 共用库
 
-`typeset` 现在就能搬成共用库 `typeset`（一个仓库，Go 模块）：它只依赖 go-text/typesetting 与标准库，不知道报表与 PDF。搬过去之后：
+`typeset` 现在就能搬成共用库 `typeset`（一个仓库，Go 模块，连同 `data/typeset` 的模块源码与它的原始文件）：它依赖 gearkit 的 `wasmpool`、go-text/typesetting 的 segmenter 与标准库，不知道报表与 PDF；用它的 Gear 在自己的 `gear.yaml` 里列同一个 `typeset.wasm`。搬过去之后：
 
 - **pdf**：盖章、表单的值、大字版与 PDF/A 转换里的文字改由它排，阿拉伯文、希伯来文、天城文、泰文得到整形与双向排序（现在 pdf 只按 cmap 一字一形）；它自己的 TrueType 子集（只收 glyf，重新编号）换成这里保留编号的那一个，可以流式写；ActualText 的写法一起搬。
 - **chart**：现在用 okage（usvg 的移植）量与画文字，按 vl-convert 的结果核对，换不换要比画出的图；可以先只把字体集合与回退规则统一。
@@ -90,16 +96,18 @@
 
 ## 已知的差距
 
-- 泰文等东南亚文字的词典断行没有做（ICU 的词典是 Unicode 许可）。
+- 老挝文、高棉文、缅甸文能正确断行，但还没有随 Gear 的字体，画成缺字框。
+- UAX 14 的规则停在 Unicode 17.0（go-text v0.3.5），18.0 新改的 30 种情形照旧规则断。
 - 带区比一页还高时截到一页，不跨页续排。
-- 只收 TrueType 轮廓的字体；项目自带的 CFF（OTF）字体要先转成 TrueType。
-- PDF/A 还没有做（要 XMP 元数据与 sRGB 的输出意图）。
+- 只收 TrueType 轮廓的字体；项目自带的 CFF（OTF）字体要先转成 TrueType（textshape 的子集化收 CFF，看 subset 的读数再定）。
+- PDF/A 还没有做：要 XMP 元数据、sRGB 的输出意图，并且不能显示 .notdef（缺字框要自己画）；没有 veraPDF 核对过就不声明。
+- 排版走 WebAssembly：十万行的 CPU 有四分之一在模块里，比 ferroreport 原生慢约五倍，还没有优化（同样的文字与样式可以不重排）。
 - 大数据现在在请求的 JSON 里（契约的上限二十万行）；怎样不经 JSON 交来大量的行，与 dataprep 的第 2 个问题是同一件事，还没有定。
 
 ## 版本
 
-Go 1.27.5；gearkit go v0.10.0；go-text/typesetting v0.3.5；cldr-json 48.0.0。
+Go 1.27.5；gearkit go v0.10.0；go-text/typesetting v0.3.5；harfrust 0.16.2、ICU4X 2.4.0（`typeset.wasm`，Rust 1.99.1）；Unicode 18.0；cldr-json 48.0.0。
 
 ## 许可证
 
-Apache-2.0。`typeset/internal/bidi` 拷自 go-text/typesetting v0.3.5（Unlicense OR BSD-3-Clause，`typeset/internal/bidi/LICENSE.txt`）；`typeset/testdata/harfbuzz` 是 HarfBuzz 测试集里的 aots（Apache-2.0，Adobe）与 text-rendering-tests（Apache-2.0，Unicode；Noto 字体 OFL-1.1）。
+Apache-2.0。`typeset/internal/bidi` 拷自 go-text/typesetting v0.3.5（Unlicense OR BSD-3-Clause，`typeset/internal/bidi/LICENSE.txt`），它的表由 UCD 18.0 生成（Unicode-3.0）；`typeset/testdata/harfbuzz` 是 HarfBuzz 测试集里的 aots（Apache-2.0，Adobe）与 text-rendering-tests（Apache-2.0，Unicode；Noto 字体 OFL-1.1）；`typeset/testdata/unicode` 是 Unicode 18.0.0 的测试文件（Unicode-3.0，`LICENSE.txt`）；`tests/sources/icu/udhr` 是 UDHR in XML 项目的《世界人权宣言》文本。`typeset.wasm` 里的 harfrust 是 MIT，ICU4X 与它的数据是 Unicode-3.0，其余的 crate 见 `data/typeset/Cargo.lock`（MIT 或 Apache-2.0）。
