@@ -84,6 +84,22 @@ func Recipes() map[string]build.Recipe {
 			},
 			SHA256: "80fdb85b408437e2c14ca60351b99e02fccaff3ebe8f9c4fc64a1956753b6f71",
 		}},
+		"noto-sans-thai": {File: &build.File{
+			Name: "noto-sans-thai.tar", Version: "2.002", License: "OFL-1.1",
+			Attribution: "Noto Sans Thai 2.002, Regular and Bold (https://github.com/notofonts/thai, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
+			Inputs: []build.Input{{
+				Name: "zip", URL: "https://github.com/notofonts/thai/releases/download/NotoSansThai-v2.002/NotoSansThai-v2.002.zip",
+				SHA256: "af889cc673fc714060ce5e4e088fbad32aa4c0571a19958efeaff128a22da485",
+			}},
+			Build: func(in map[string]string, out string) error {
+				return zipTar(in["zip"], out, map[string]string{
+					"NotoSansThai/unhinted/ttf/NotoSansThai-Regular.ttf": "NotoSansThai-Regular.ttf",
+					"NotoSansThai/unhinted/ttf/NotoSansThai-Bold.ttf":    "NotoSansThai-Bold.ttf",
+					"OFL.txt": "LICENSE",
+				})
+			},
+			SHA256: "5280587a5ccaa37a6be14375db6ad9424bc8e4a1012cace7038bdaabdd4f943e",
+		}},
 	}
 }
 

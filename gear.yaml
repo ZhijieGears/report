@@ -55,6 +55,14 @@ data:
     sha256: 80fdb85b408437e2c14ca60351b99e02fccaff3ebe8f9c4fc64a1956753b6f71
     license: OFL-1.1
     attribution: "Noto Sans Hebrew 3.001, Regular and Bold (https://github.com/notofonts/hebrew, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
+  - name: noto-sans-thai
+    file: noto-sans-thai.tar
+    version: "2.002"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-thai/2.002/noto-sans-thai.tar
+    size: 49152
+    sha256: 5280587a5ccaa37a6be14375db6ad9424bc8e4a1012cace7038bdaabdd4f943e
+    license: OFL-1.1
+    attribution: "Noto Sans Thai 2.002, Regular and Bold (https://github.com/notofonts/thai, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)"
 provided: []
 services: []
 needs: []
