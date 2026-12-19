@@ -14,7 +14,11 @@ import (
 	"time"
 
 	"github.com/ZhijieGears/gearkit/go/datapack/build"
+	"seehuhn.de/go/membudget"
+	"seehuhn.de/go/sfnt"
 )
+
+const googleFonts = "https://raw.githubusercontent.com/google/fonts/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc/"
 
 // Recipes are the Gear's raw files (launchpad gears/README.md section 3.3): the fonts it lays out, measures and
 // embeds text with, one load unit each. All are TrueType (glyf) fonts, which the Gear subsets to embed (ISO 32000-1
@@ -37,7 +41,65 @@ func Recipes() map[string]build.Recipe {
 			},
 			SHA256: "3c6d7ca85d408008be1646eee1065657ca5c2a7296abcce613b12b9a03789f99",
 		}},
+		"noto-sans-sc": {File: &build.File{
+			Name: "noto-sans-sc.tar", Version: "2.004", License: "OFL-1.1",
+			Attribution: "Noto Sans SC 2.004, Regular: the weight 400 instance of NotoSansSC[wght].ttf (https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc, SIL Open Font License 1.1; Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'), made by data/fonts.go",
+			Inputs: []build.Input{
+				{Name: "font", URL: googleFonts + "NotoSansSC%5Bwght%5D.ttf", SHA256: "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"},
+				{Name: "license", URL: googleFonts + "OFL.txt", SHA256: "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"},
+			},
+			Build:  buildNotoSansSC,
+			SHA256: "ce768d89004ba79653c546ced8b1d8a892c4592ba8aa33846e3d820a84766b28",
+		}},
 	}
+}
+
+// buildNotoSansSC writes noto-sans-sc.tar: Noto Sans SC Regular as a static TrueType font, the instance at weight
+// 400 of the variable font Google Fonts publishes (its default instance is weight 100, Thin), made with
+// seehuhn.de/go/sfnt v0.8.0 (Font.Instantiate, Font.Write), and the font's licence; the same bytes as the pdf Gear's
+// raw file (github.com/ZhijieGears/pdf data/fonts.go).
+func buildNotoSansSC(in map[string]string, out string) error {
+	b, err := os.ReadFile(in["font"])
+	if err != nil {
+		return err
+	}
+	f, err := sfnt.Read(bytes.NewReader(b), membudget.New(1<<32))
+	if err != nil {
+		return err
+	}
+	regular, err := f.Instantiate(map[string]float64{"wght": 400})
+	if err != nil {
+		return err
+	}
+	// The instance names itself after the axis value (NotoSansSC_400wght); the name of the named instance at 400
+	// in the font's fvar and STAT tables is Regular (OpenType 1.9.1, fvar table, InstanceRecord).
+	regular.FontName, regular.Subfamily, regular.FullName = "NotoSansSC-Regular", "Regular", "Noto Sans SC Regular"
+	var ttf bytes.Buffer
+	if _, err := regular.Write(&ttf); err != nil {
+		return err
+	}
+	license, err := os.ReadFile(in["license"])
+	if err != nil {
+		return err
+	}
+	// The font first, then its licence, with the zero type flag: the archive the pdf Gear publishes. (github.com/ZhijieGears/pdf data/fonts.go at its v0.2.0)
+	var t bytes.Buffer
+	w := tar.NewWriter(&t)
+	for _, e := range []struct {
+		name string
+		data []byte
+	}{{"NotoSansSC-Regular.ttf", ttf.Bytes()}, {"LICENSE", license}} {
+		if err := w.WriteHeader(&tar.Header{Name: e.name, Mode: 0o644, Size: int64(len(e.data)), ModTime: time.Unix(0, 0), Format: tar.FormatUSTAR}); err != nil {
+			return err
+		}
+		if _, err := w.Write(e.data); err != nil {
+			return err
+		}
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return os.WriteFile(out, t.Bytes(), 0o600)
 }
 
 func tgzTar(file, out string, keep func(string) bool) error {

@@ -31,6 +31,14 @@ data:
     sha256: 3c6d7ca85d408008be1646eee1065657ca5c2a7296abcce613b12b9a03789f99
     license: OFL-1.1
     attribution: "Liberation Sans, Serif and Mono 2.1.5 (https://github.com/liberationfonts/liberation-fonts, SIL Open Font License 1.1; Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine; Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation)"
+  - name: noto-sans-sc
+    file: noto-sans-sc.tar
+    version: "2.004"
+    release: https://github.com/ZhijieGears/report/releases/download/data/noto-sans-sc/2.004/noto-sans-sc.tar
+    size: 10498048
+    sha256: ce768d89004ba79653c546ced8b1d8a892c4592ba8aa33846e3d820a84766b28
+    license: OFL-1.1
+    attribution: "Noto Sans SC 2.004, Regular: the weight 400 instance of NotoSansSC[wght].ttf (https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc, SIL Open Font License 1.1; Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'), made by data/fonts.go"
 provided: []
 services: []
 needs: []
