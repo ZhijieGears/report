@@ -116,6 +116,22 @@ func Recipes() map[string]build.Recipe {
 			},
 			SHA256: "5af5f5b7aa1f35ed77428a564aabf5fb0aa316032dbfeb0cf64e62718897f021",
 		}},
+		"noto-sans-khmer": {File: &build.File{
+			Name: "noto-sans-khmer.tar", Version: "2.004", License: "OFL-1.1",
+			Attribution: "Noto Sans Khmer 2.004, Regular and Bold (https://github.com/notofonts/khmer, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
+			Inputs: []build.Input{{
+				Name: "zip", URL: "https://github.com/notofonts/khmer/releases/download/NotoSansKhmer-v2.004/NotoSansKhmer-v2.004.zip",
+				SHA256: "19382ca97d62febea1c735ebee35a5aa4f03beca9b6ea6f6d86b7a7a0025a688",
+			}},
+			Build: func(in map[string]string, out string) error {
+				return zipTar(in["zip"], out, map[string]string{
+					"NotoSansKhmer/unhinted/ttf/NotoSansKhmer-Regular.ttf": "NotoSansKhmer-Regular.ttf",
+					"NotoSansKhmer/unhinted/ttf/NotoSansKhmer-Bold.ttf":    "NotoSansKhmer-Bold.ttf",
+					"OFL.txt": "LICENSE",
+				})
+			},
+			SHA256: "16dd09ec75dd13b71ee966ef7e057a69f42ab57c1773880a1d1830ca29a31209",
+		}},
 		"noto-sans-devanagari": {File: &build.File{
 			Name: "noto-sans-devanagari.tar", Version: "2.007", License: "OFL-1.1",
 			Attribution: "Noto Sans Devanagari 2.007, Regular and Bold (https://github.com/notofonts/devanagari, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
