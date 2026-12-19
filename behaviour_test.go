@@ -272,7 +272,7 @@ func firstWord(field string) string {
 }
 
 // render rasterizes the first page of a PDF with Ghostscript 10 at 10 dpi, as a printer (Printed true: optional
-// content whose usage is Print OFF left out) or as a screen, giving the raw PPM through standard output.
+// content whose usage is Print OFF left out) or as a screen, giving the raw PPM through standard output. (Ghostscript 10.06.0, -dPrinted)
 func render(t *testing.T, pdf []byte, printed bool) []byte {
 	t.Helper()
 	in := filepath.Join(t.TempDir(), "in.pdf")
@@ -291,7 +291,7 @@ func render(t *testing.T, pdf []byte, printed bool) []byte {
 
 // TestPreviewBackgroundIsNotPrinted renders the preview case of renderOverprint.json: on screen the form's
 // background shows; printed, the page is the same as without preview (the background's optional content group is
-// Print OFF).
+// Print OFF). (ISO 32000-1 8.11.4.4)
 func TestPreviewBackgroundIsNotPrinted(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("tests", "cases", "renderOverprint.json"))
 	if err != nil {

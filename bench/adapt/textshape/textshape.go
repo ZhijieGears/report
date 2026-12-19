@@ -58,7 +58,7 @@ func PrepareShape(c map[string]any) any {
 }
 
 // ShapeRun shapes at the font's units per em, direction and script guessed, giving per glyph index, cluster (a code
-// point index, as textshape's Buffer.AddString counts them), advance and offsets.
+// point index, as textshape's Buffer.AddString counts them), advance and offsets. (textshape v0.0.23)
 func ShapeRun(in any) any {
 	s, ok := in.(shapeIn)
 	if !ok {
@@ -82,12 +82,12 @@ type subsetIn struct {
 	glyphs []typeset.GID
 }
 
-// PrepareSubset reads the case's font (outside the timing, as typeset.ParseFont is for the own candidate).
+// PrepareSubset reads the case's font (outside the timing, as typeset.ParseFont is for the own candidate). (github.com/ZhijieGears/devkit/go v0.17.0 bench: preparation is not timed)
 func PrepareSubset(c map[string]any) any {
 	return subsetIn{font: read(own.Str(c, "font")), glyphs: own.Glyphs(c)}
 }
 
-// SubsetRun keeps the glyphs at their indices without hinting or layout tables, as a PDF embeds them.
+// SubsetRun keeps the glyphs at their indices without hinting or layout tables, as a PDF embeds them. (ISO 32000-1 9.9)
 func SubsetRun(in any) any {
 	s, ok := in.(subsetIn)
 	if !ok {

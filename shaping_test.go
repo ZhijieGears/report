@@ -2,8 +2,8 @@ package report
 
 import (
 	"archive/tar"
-	"context"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -49,7 +49,7 @@ func bundledFonts(t *testing.T, dir string) map[string]*typeset.Font {
 	return out
 }
 
-// engine compiles the installed typeset.wasm (gear.yaml data) for a test.
+// engine compiles the installed typeset.wasm (gear.yaml data) for a test. (./gear.yaml data)
 func engine(t *testing.T, dir string) *typeset.Engine {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(dir, "typeset.wasm"))

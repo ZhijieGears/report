@@ -50,7 +50,7 @@ func Recipes() map[string]build.Recipe {
 		"typeset": {File: &build.File{
 			Name: "typeset.wasm", Version: "0.16.2-icu4x2.4.0", License: "MIT AND Apache-2.0 AND Unicode-3.0",
 			Attribution: "harfrust 0.16.2 (https://github.com/harfbuzz/harfrust, MIT), ICU4X 2.4.0's icu_segmenter and icu_properties with their compiled data (https://github.com/unicode-org/icu4x, Unicode-3.0), and the crates of data/typeset/Cargo.lock (MIT or Apache-2.0, read-fonts and its fontations crates MIT OR Apache-2.0, the zerovec family Unicode-3.0), behind data/typeset/src/lib.rs, built for WebAssembly with Rust 1.99.1 by data/typeset/build.sh",
-			Inputs: append(rustToolchain(), crates()...),
+			Inputs:      append(rustToolchain(), crates()...),
 			Build: func(inputs map[string]string, out string) error {
 				args := []string{"data/typeset/build.sh", out, inputs["rustc"], inputs["cargo"], inputs["rust-std"], inputs["rust-std-wasm32-wasip1"]}
 				for _, c := range crates() {

@@ -38,7 +38,7 @@ func ucdTest(t *testing.T, name string) []string {
 }
 
 // boundaries reads a line of LineBreakTest or GraphemeBreakTest: ÷ marks a boundary, × none; the start of the text
-// is left out.
+// is left out. (Unicode 18.0)
 func boundaries(t *testing.T, line string) ([]rune, []int) {
 	t.Helper()
 	line, _, _ = strings.Cut(line, "#")
@@ -80,7 +80,7 @@ func known(t *testing.T, test string) map[string]bool {
 }
 
 // TestLineBreakTest checks LineBreaks against every line of UAX #14's LineBreakTest-18.0.0.txt; the known
-// differences must differ, and nothing else.
+// differences must differ, and nothing else. (Unicode 18.0)
 func TestLineBreakTest(t *testing.T) {
 	lines := ucdTest(t, "LineBreakTest")
 	differs := known(t, "LineBreakTest")
@@ -98,7 +98,7 @@ func TestLineBreakTest(t *testing.T) {
 }
 
 // TestGraphemeBreakTest checks Graphemes against every line of UAX #29's GraphemeBreakTest-18.0.0.txt; the known
-// differences must differ, and nothing else.
+// differences must differ, and nothing else. (Unicode 18.0)
 func TestGraphemeBreakTest(t *testing.T) {
 	lines := ucdTest(t, "GraphemeBreakTest")
 	differs := known(t, "GraphemeBreakTest")
@@ -121,7 +121,7 @@ func TestGraphemeBreakTest(t *testing.T) {
 	}
 }
 
-// visual gives the visual order of the characters whose level the test gives (x: removed by rule X9).
+// visual gives the visual order of the characters whose level the test gives (x: removed by rule X9). (UAX #9, Unicode 18.0)
 func visual(levels []int, keep func(int) bool) []int {
 	var kept, kl []int
 	for i, l := range levels {
@@ -139,7 +139,7 @@ func visual(levels []int, keep func(int) bool) []int {
 
 // TestBidiCharacterTest checks Levels and VisualOrder against every line of UAX #9's BidiCharacterTest-18.0.0.txt:
 // the characters, the paragraph direction (0 LTR, 1 RTL, 2 auto), the resolved paragraph level, each character's
-// level (x: removed by rule X9) and the visual order of the characters not removed.
+// level (x: removed by rule X9) and the visual order of the characters not removed. (Unicode 18.0)
 func TestBidiCharacterTest(t *testing.T) {
 	lines := ucdTest(t, "BidiCharacterTest")
 	for _, line := range lines {
@@ -179,7 +179,7 @@ var classRunes = map[string]rune{
 
 // TestBidiTest checks Levels and VisualOrder against every case of UAX #9's BidiTest-18.0.0.txt: sequences of
 // classes, the paragraph directions each applies to (bit 1 auto, 2 LTR, 4 RTL), the levels (@Levels, x removed by
-// X9) and the visual order (@Reorder).
+// X9) and the visual order (@Reorder). (Unicode 18.0)
 func TestBidiTest(t *testing.T) {
 	var levels []string
 	var reorder string

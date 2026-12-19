@@ -1,4 +1,4 @@
-// Package tdewolff subsets with tdewolff/font (v0.0.0-20261010204837-88a7f6b56918, the one tdewolff/canvas uses):
+// Package tdewolff subsets with github.com/tdewolff/font v0.0.0-20261010204837-88a7f6b56918 (the one tdewolff/canvas uses):
 // ParseSFNT, SFNT.Subset with the tables a PDF needs (KeepPDFTables), the glyphs renumbered in the order given.
 package tdewolff
 
@@ -41,7 +41,7 @@ func Prepare(c map[string]any) any {
 	x := in{font: read(own.Str(c, "font")), glyphs: []uint16{0}, index: map[typeset.GID]typeset.GID{0: 0}}
 	for _, g := range own.Glyphs(c) {
 		if _, ok := x.index[g]; !ok {
-			x.index[g] = typeset.GID(len(x.glyphs)) //nolint:gosec // fewer glyphs than the font's
+			x.index[g] = typeset.GID(len(x.glyphs))
 			x.glyphs = append(x.glyphs, uint16(g))
 		}
 	}

@@ -114,11 +114,10 @@ type layouter struct {
 	warn     *warnings
 	maxBand  float64
 	deferred *deferrals
-	// err is the first error of the typesetting engine; the band being laid out fails with it.
+	// err is the first error of the typesetting engine; the band being laid out fails with it. (./contract/openapi.yaml: an engine failure is not the request's fault)
 	err error
 }
 
-// typeset lays out a text; an engine error is kept in l.err and gives no lines.
 func (l *layouter) typeset(s string, st typeset.Style, dir typeset.Direction, width float64) typeset.Text {
 	if l.err != nil {
 		return typeset.Text{}

@@ -15,7 +15,7 @@ import (
 	"unicode/utf16"
 )
 
-// GID is a glyph index of a font.
+// GID is a glyph index of a font. (OpenType 1.9.1)
 type GID = uint16
 
 // Font is one face of a font file (OpenType 1.9.1, "Font file"). It is safe for concurrent use.
@@ -36,14 +36,14 @@ type Font struct {
 	cmap                 []cmapRange
 }
 
-// cmapRange maps the characters first..last to glyphs: delta added to the character, or glyph for all of them.
+// cmapRange maps the characters first..last to glyphs: delta added to the character, or glyph for all of them. (OpenType 1.9.1, cmap formats 4 and 12)
 type cmapRange struct {
 	first, last rune
 	delta       int32
 	glyph       int32
 }
 
-// ErrNotFont is returned for data that is not a TrueType or OpenType font this package reads.
+// ErrNotFont is returned for data that is not a TrueType or OpenType font this package reads. (OpenType 1.9.1)
 var ErrNotFont = errors.New("typeset: not a TrueType or OpenType font")
 
 // ParseFont reads one font from an sfnt file (OpenType 1.9.1, "Organization of an OpenType font"). The data is
@@ -97,7 +97,7 @@ func ParseFont(data []byte) (*Font, error) {
 	return f, nil
 }
 
-// Upem is the font's units per em; Glyphs its number of glyphs; Data its file.
+// Upem is the font's units per em; Glyphs its number of glyphs; Data its file. (OpenType 1.9.1, head and maxp)
 func (f *Font) Upem() int    { return f.upem }
 func (f *Font) Glyphs() int  { return f.glyphs }
 func (f *Font) Data() []byte { return f.data }
@@ -134,7 +134,7 @@ func (f *Font) Glyph(r rune) (GID, bool) {
 	if g == 0 || int(g) >= f.glyphs {
 		return 0, false
 	}
-	return GID(g), true //nolint:gosec // below the number of glyphs
+	return GID(g), true
 }
 
 // Advance gives a glyph's advance width in font units from the hmtx table (OpenType 1.9.1, hmtx: glyphs past
@@ -246,7 +246,7 @@ func readCmap(t []byte) ([]cmapRange, error) {
 	}
 	if best < 0 {
 		// A font without a Unicode subtable of format 4 or 12 maps no character here: it is shaped when asked for
-		// (the engine reads its cmap itself) but never taken for a fallback.
+		// (the engine reads its cmap itself) but never taken for a fallback. (OpenType 1.9.1, cmap)
 		return nil, nil
 	}
 	s := t[best:]
@@ -287,7 +287,7 @@ func readCmap(t []byte) ([]cmapRange, error) {
 				out = append(out, cmapRange{first: start, last: end, delta: delta, glyph: -1})
 				continue
 			}
-			// idRangeOffset counts from its own place in the array to the glyph indices of the segment.
+			// idRangeOffset counts from its own place in the array to the glyph indices of the segment. (OpenType 1.9.1, cmap format 4)
 			for c := start; c <= end; c++ {
 				at := 16 + 6*segs + 2*i + ro + 2*int(c-start)
 				if at+2 > len(s) {
@@ -327,8 +327,8 @@ func readNames(t []byte) map[uint16]string {
 		s := t[strOff+off : strOff+off+length]
 		var v string
 		k := 0
-		switch {
-		case platform == 3 || platform == 0:
+		switch platform {
+		case 3, 0:
 			u := make([]uint16, len(s)/2)
 			for j := range u {
 				u[j] = binary.BigEndian.Uint16(s[2*j:])
@@ -338,7 +338,7 @@ func readNames(t []byte) map[uint16]string {
 			if platform == 3 && lang == 0x0409 { // English (United States), OpenType 1.9.1 name, Windows language IDs
 				k = 3
 			}
-		case platform == 1:
+		case 1:
 			v, k = string(s), 1
 		}
 		if k > rank[id] && v != "" {

@@ -17,7 +17,7 @@ for (const [lang, file] of [["th", "tha"], ["lo", "lao"], ["km", "khm"], ["my", 
     const p = line.trim();
     if (![...p].some(isSA)) continue;
     const cps = [...p];
-    // Code point index of each UTF-16 offset.
+    // Code point index of each UTF-16 offset (ECMAScript 2025 strings are UTF-16).
     const at = new Map();
     let u = 0;
     cps.forEach((c, i) => {

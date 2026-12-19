@@ -44,18 +44,18 @@ type Part struct {
 var Parts = []Part{
 	{Name: "shaping", Check: shapingMatches, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-shaping", Prepare: own.PrepareShape, Run: own.ShapeRun},
-		{Name: "go-text", Footprint: "gotext-shaping", Prepare: gotext.PrepareShape, Run: gotext.ShapeRun},
+		{Name: "go-text/typesetting", Footprint: "gotext-shaping", Prepare: gotext.PrepareShape, Run: gotext.ShapeRun},
 		{Name: "textshape", Footprint: "textshape-shaping", Prepare: textshape.PrepareShape, Run: textshape.ShapeRun},
 	}},
 	{Name: "subset", Check: seehuhn.SubsetMatches, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-subset", Prepare: own.PrepareSubset, Run: own.SubsetRun},
 		{Name: "seehuhn sfnt", Footprint: "seehuhn-subset", Prepare: seehuhn.Prepare, Run: seehuhn.Run},
 		{Name: "textshape", Footprint: "textshape-subset", Prepare: textshape.PrepareSubset, Run: textshape.SubsetRun},
-		{Name: "tdewolff font", Footprint: "tdewolff-subset", Prepare: tdewolff.Prepare, Run: tdewolff.Run},
+		{Name: "tdewolff/font", Footprint: "tdewolff-subset", Prepare: tdewolff.Prepare, Run: tdewolff.Run},
 	}},
 	{Name: "lines", Check: linesAgree, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-lines", Prepare: own.PrepareBreaks, Run: own.BreaksRun},
-		{Name: "go-text", Footprint: "gotext-lines", Prepare: gotext.PrepareBreaks, Run: gotext.BreaksRun},
+		{Name: "go-text/typesetting", Footprint: "gotext-lines", Prepare: gotext.PrepareBreaks, Run: gotext.BreaksRun},
 	}},
 }
 

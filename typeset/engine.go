@@ -16,7 +16,7 @@ type Engine struct {
 	pool *wasmpool.Pool
 }
 
-// NewEngine compiles the module (through gearkit's cache, go/v0.10.0 wasmpool) for up to instances calls at once.
+// NewEngine compiles the module (through the cache of gearkit go v0.10.0 wasmpool) for up to instances calls at once.
 func NewEngine(wasm []byte, instances int) (*Engine, error) {
 	p, err := wasmpool.New(wasm, wasmpool.Config{
 		Name: "typeset", Alloc: "ts_alloc", Free: "ts_free", FreeSized: true, Instances: instances,
@@ -29,13 +29,11 @@ func NewEngine(wasm []byte, instances int) (*Engine, error) {
 	return &Engine{pool: p}, nil
 }
 
-// Close frees the compiled module.
 func (e *Engine) Close(ctx context.Context) error { return e.pool.Close(ctx) }
 
-// ErrEngine is returned when the module refuses a call: a font it cannot read, or its memory full.
+// ErrEngine is returned when the module refuses a call: a font it cannot read, or its memory full. (data/typeset/Cargo.toml: panic abort)
 var ErrEngine = errors.New("typeset: the engine failed")
 
-// session is one instance borrowed for one text: the fonts the instance holds and the paragraph written into it.
 type session struct {
 	ctx   context.Context
 	in    *wasmpool.Instance
@@ -65,7 +63,7 @@ func (s *session) release() {
 }
 
 // call runs an export and reads what it wrote to ts_out: width integers for each of the items it returns the
-// number of.
+// number of. (ts_out, data/typeset/Cargo.toml)
 func (s *session) call(name string, width int32, args ...uint64) ([]int32, error) {
 	res, err := s.in.Func(name).Call(s.ctx, args...)
 	if err != nil {
@@ -94,7 +92,6 @@ func (s *session) call(name string, width int32, args ...uint64) ([]int32, error
 	return out, nil
 }
 
-// put writes a paragraph's code points into the instance for the calls that follow.
 func (s *session) put(text []rune) error {
 	s.release()
 	b := make([]byte, 4*len(text))
@@ -109,7 +106,6 @@ func (s *session) put(text []rune) error {
 	return nil
 }
 
-// font gives the instance's number of a font, copying the font in the first time.
 func (s *session) font(f *Font) (int32, error) {
 	if id, ok := s.fonts[f]; ok {
 		return id, nil
@@ -130,7 +126,6 @@ func (s *session) font(f *Font) (int32, error) {
 	return id, nil
 }
 
-// str writes a short string for one call; the caller releases it.
 func (s *session) str(v string) (wasmpool.Buf, error) {
 	if v == "" {
 		return wasmpool.Buf{}, nil
@@ -138,7 +133,6 @@ func (s *session) str(v string) (wasmpool.Buf, error) {
 	return s.in.Put(s.ctx, []byte(v), len(v))
 }
 
-// shape runs ts_shape over the written paragraph's code points from..to.
 func (s *session) shape(f *Font, from, to int, dir Direction, script uint32, lang string, features string, scale int, removeIgnorables bool) ([]int32, error) {
 	id, err := s.font(f)
 	if err != nil {
@@ -157,6 +151,6 @@ func (s *session) shape(f *Font, from, to int, dir Direction, script uint32, lan
 	if removeIgnorables {
 		flags = 1
 	}
-	return s.call("ts_shape", 5, uint64(id), uint64(s.text.P), uint64(s.n), uint64(from), uint64(to), uint64(dir), uint64(script),
-		uint64(l.P), uint64(len(lang)), uint64(ft.P), uint64(len(features)), uint64(scale), flags) //nolint:gosec // non-negative values
+	return s.call("ts_shape", 5, uint64(id), uint64(s.text.P), uint64(s.n), uint64(from), uint64(to), uint64(dir), uint64(script), //nolint:gosec // non-negative values
+		uint64(l.P), uint64(len(lang)), uint64(ft.P), uint64(len(features)), uint64(scale), flags)
 }

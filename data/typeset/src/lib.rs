@@ -42,7 +42,7 @@ pub extern "C" fn ts_out() -> *const i32 {
 /// Takes a font file (the block stays the module's) and gives its number, or -1.
 ///
 /// # Safety
-/// p and len are a block ts_alloc gave, holding the font.
+/// p and len are a block ts_alloc gave, holding the font (Rust 1.99.1: the caller's contract of an unsafe fn).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ts_font(p: *mut u8, len: usize) -> i32 {
     let data: Vec<u8> = unsafe { Vec::from_raw_parts(p, len, len.max(1)) };
@@ -65,7 +65,7 @@ fn codepoints(p: *const u32, n: usize) -> &'static [u32] {
 /// ts_out five integers each: glyph, cluster (an index into text), x advance, x offset, y offset; -1 on error.
 ///
 /// # Safety
-/// The pointers are blocks ts_alloc gave with the lengths given.
+/// The pointers are blocks ts_alloc gave with the lengths given (Rust 1.99.1: the caller's contract of an unsafe fn).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ts_shape(
     font: i32, text: *const u32, n: usize, from: usize, to: usize, dir: i32, script: u32,
@@ -125,7 +125,7 @@ pub unsafe extern "C" fn ts_shape(
 /// ICU4X's dictionaries, as indices of the code points a line may start at, written to ts_out; their number.
 ///
 /// # Safety
-/// text is a block ts_alloc gave with n code points.
+/// text is a block ts_alloc gave with n code points (Rust 1.99.1: the caller's contract of an unsafe fn).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ts_breaks(text: *const u32, n: usize) -> i32 {
     let text = codepoints(text, n);
@@ -150,7 +150,7 @@ pub unsafe extern "C" fn ts_breaks(text: *const u32, n: usize) -> i32 {
 /// after them, as HarfBuzz's itemization expects runs of one script.
 ///
 /// # Safety
-/// text is a block ts_alloc gave with n code points.
+/// text is a block ts_alloc gave with n code points (Rust 1.99.1: the caller's contract of an unsafe fn).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ts_scripts(text: *const u32, n: usize) -> i32 {
     use icu_properties::props::Script as S;

@@ -1,4 +1,4 @@
 # Candidates in other languages, measured natively (devkit README, bench/native.yaml).
 - {part: shaping, candidate: harfrust, dir: harfrust-native, run: [./run.sh]}
 - {part: subset, candidate: subsetter, dir: subsetter-native, run: [./run.sh]}
-- {part: lines, candidate: ICU4X 原生, dir: icu4x-native, run: [./run.sh]}
+- {part: lines, candidate: ICU4X, dir: icu4x-native, run: [./run.sh]}

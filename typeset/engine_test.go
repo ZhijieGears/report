@@ -19,7 +19,7 @@ import (
 )
 
 // installed reads raw files of the report Gear's data (its gear.yaml), installed as the Gear installs them: the
-// engine module typeset.wasm and the font archives.
+// engine module typeset.wasm and the font archives. (./gear.yaml data)
 var installed = sync.OnceValues(func() (map[string][]byte, error) {
 	dir, err := os.MkdirTemp("", "typeset")
 	if err != nil {
@@ -57,7 +57,6 @@ func engine(t *testing.T) *typeset.Engine {
 	return e
 }
 
-// tarFont parses the font of a font archive whose name ends in suffix.
 func tarFont(t *testing.T, archive, suffix string) *typeset.Font {
 	t.Helper()
 	r := tar.NewReader(bytes.NewReader(file(t, archive)))

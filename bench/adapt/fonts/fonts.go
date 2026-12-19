@@ -33,7 +33,7 @@ func Root() string {
 	}
 }
 
-// Files gives the fonts of the raw files by their names in the archives, and the engine module as typeset.wasm.
+// Files gives the fonts of the raw files by their names in the archives, and the engine module as typeset.wasm. (./gear.yaml data)
 var Files = sync.OnceValues(func() (map[string][]byte, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
@@ -92,7 +92,7 @@ func Font(name string) (*typeset.Font, error) {
 	return f, nil
 }
 
-// Engine is the Gear's typesetting engine (typeset.wasm), one instance, as the bench calls it from one goroutine.
+// Engine is the Gear's typesetting engine (typeset.wasm), one instance, as the bench calls it from one goroutine. (gearkit go v0.10.0 wasmpool)
 var Engine = sync.OnceValues(func() (*typeset.Engine, error) {
 	files, err := Files()
 	if err != nil {

@@ -44,7 +44,7 @@ type Doc struct {
 	// 4.16 s, 3736916 bytes against 3693543, three alternating runs each).
 	z    *zlib.Writer
 	zbuf bytes.Buffer
-	// screen is the optional content group of what is shown and never printed (ScreenOnly), 0 until asked for.
+	// screen is the optional content group of what is shown and never printed (ScreenOnly), 0 until asked for. (ISO 32000-1 8.11.2)
 	screen Ref
 }
 
@@ -216,7 +216,7 @@ type Content struct {
 	xobj   map[Ref]string
 	fill   string
 	stroke string
-	// props is true when the content names the optional content group of ScreenOnly.
+	// props is true when the content names the optional content group of ScreenOnly. (ISO 32000-1 14.6.2, Properties)
 	props bool
 }
 

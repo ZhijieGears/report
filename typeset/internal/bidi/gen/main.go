@@ -43,7 +43,7 @@ func fetch(name, sum string) ([]byte, error) {
 		return nil, err
 	}
 	path := filepath.Join(dir, "gears", "data", sum)
-	if b, err := os.ReadFile(path); err == nil && check(b, sum) == nil {
+	if b, err := os.ReadFile(path); err == nil && check(b, sum) == nil { //nolint:gosec // gearkit's cache of the pinned files
 		return b, nil
 	}
 	req, err := http.NewRequest(http.MethodGet, ucd+name, nil)
@@ -85,7 +85,7 @@ func span(f string) (rune, rune, error) {
 		return 0, 0, err
 	}
 	b, err := strconv.ParseUint(hi, 16, 32)
-	return rune(a), rune(b), err
+	return rune(a), rune(b), err //nolint:gosec // ParseUint was given 32 bits
 }
 
 func run(out string) error {
@@ -165,7 +165,7 @@ func run(out string) error {
 		if k < 0 {
 			return fmt.Errorf("bracket pair %04X %04X differs by %#x, which no mask has", a, b, a^b)
 		}
-		bits := uint16(0b10000 | k)
+		bits := uint16(0b10000 | k) //nolint:gosec // k indexes the four masks
 		if strings.TrimSpace(f[2]) == "o" {
 			bits |= 0b1000
 		}
@@ -191,5 +191,5 @@ func run(out string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(out, src, 0o600)
+	return os.WriteFile(out, src, 0o600) //nolint:gosec // the output named on go generate's command line
 }

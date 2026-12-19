@@ -73,7 +73,7 @@ func ShapeRun(in any) any {
 	return out
 }
 
-// PrepareBreaks takes the case's text; BreaksRun gives its line break opportunities.
+// PrepareBreaks takes the case's text; BreaksRun gives its line break opportunities. (go-text/typesetting v0.3.5 segmenter)
 func PrepareBreaks(c map[string]any) any { return []rune(own.Str(c, "text")) }
 
 func BreaksRun(in any) any {

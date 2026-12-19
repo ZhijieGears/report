@@ -40,7 +40,6 @@ func TestSABreaksAgreeWithICU4C(t *testing.T) {
 		t.Fatal(err)
 	}
 	ts := typeset.New(typeset.NewCollection(), engine(t))
-	// both, model only, ICU4C only
 	res := map[string][3]int{}
 	for _, p := range c.Paragraphs {
 		text := []rune(p.Text)
@@ -80,7 +79,7 @@ func TestSABreaksAgreeWithICU4C(t *testing.T) {
 
 // TestThaiWrapsBetweenWords lays out a Thai sentence without spaces in a narrow column: every line starts at a
 // word boundary of the dictionary (ภาษา|ไทย|เป็น|ภาษา|ที่|มี|เสียง|วรรณยุกต์), never inside a word, which UAX #14's
-// rules alone (class SA taken as AL) cannot find.
+// rules alone (class SA taken as AL) cannot find. (Unicode 18.0)
 func TestThaiWrapsBetweenWords(t *testing.T) {
 	f := tarFont(t, "noto-sans-thai.tar", "NotoSansThai-Regular.ttf")
 	ts := typeset.New(typeset.NewCollection(f), engine(t))

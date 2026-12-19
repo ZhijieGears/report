@@ -37,7 +37,7 @@ func linesCases() []map[string]any {
 	if err := json.Unmarshal(b, &f); err != nil {
 		panic(err)
 	}
-	// A paragraph without a break inside its SA runs (a heading of one word) tests nothing.
+	// A paragraph without a break inside its SA runs (a heading of one word) tests nothing. (tests/sources/icu/sa.json)
 	var out []map[string]any
 	for _, p := range f.Paragraphs {
 		if bs, _ := p["breaks"].([]any); len(bs) > 0 {

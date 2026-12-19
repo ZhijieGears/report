@@ -55,7 +55,6 @@ struct Case {
     want: HashSet<usize>,
 }
 
-/// The break opportunities as code point indices.
 fn breaks(seg: &icu_segmenter::LineSegmenterBorrowed<'static>, text: &str) -> Vec<usize> {
     let mut out = Vec::new();
     let mut i = 0;

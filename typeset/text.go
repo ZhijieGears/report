@@ -138,7 +138,6 @@ func (t *Typesetter) Layout(ctx context.Context, text string, st Style, dir Dire
 	return out, err
 }
 
-// layout is one text being laid out in one instance of the engine.
 type layout struct {
 	t       *Typesetter
 	s       *session
@@ -158,7 +157,7 @@ type item struct {
 	glyphs     []shaped
 }
 
-// shaped is a glyph with the index in the paragraph of the first character of its cluster.
+// shaped is a glyph with the index in the paragraph of the first character of its cluster. (harfrust 0.16.2 clusters)
 type shaped struct {
 	Glyph
 	cluster int
@@ -310,7 +309,6 @@ func (t *Typesetter) Breaks(ctx context.Context, text []rune) ([]int, error) {
 	return out, err
 }
 
-// breaks is Breaks in a session; it leaves the session's text undefined.
 func (s *session) breaks(text []rune) ([]int, error) {
 	out := LineBreaks(text)
 	for i := 0; i < len(text); {
@@ -375,7 +373,7 @@ func (l *layout) fill(start int, breaks []int, width float64) (int, error) {
 	return end, nil
 }
 
-// visible is the width of p[from:to], whose advances add up to all, without its trailing white space.
+// visible is the width of p[from:to], whose advances add up to all, without its trailing white space. (UAX #14 section 2, Unicode 18.0)
 func (l *layout) visible(from, to int, all float64) float64 {
 	for to > from && unicode.IsSpace(l.runes[to-1]) {
 		to--
@@ -414,7 +412,7 @@ func graphemes(text []rune) [][2]int {
 	return out
 }
 
-// Graphemes splits text into its extended grapheme clusters (UAX #29), the units a cut or a comb cell takes whole.
+// Graphemes splits text into its extended grapheme clusters (UAX #29), the units a cut or a comb cell takes whole. (Unicode 18.0)
 func Graphemes(text string) []string {
 	rs := []rune(text)
 	var out []string
@@ -687,7 +685,7 @@ type ShapeOptions struct {
 }
 
 // ShapedGlyph is a glyph of a shaped run, in visual order: its index, the index in the text of the first
-// character of its cluster, and its advance and offset at the run's scale.
+// character of its cluster, and its advance and offset at the run's scale. (harfrust 0.16.2)
 type ShapedGlyph struct {
 	ID                 GID
 	Cluster            int
@@ -695,7 +693,7 @@ type ShapedGlyph struct {
 	XOffset, YOffset   int
 }
 
-// Shape shapes text in one font, as one run: what Layout does for each run of one font, script and direction.
+// Shape shapes text in one font, as one run: what Layout does for each run of one font, script and direction. (harfrust 0.16.2)
 func (t *Typesetter) Shape(ctx context.Context, f *Font, text []rune, o ShapeOptions) ([]ShapedGlyph, error) {
 	var script uint32
 	if len(o.Script) == 4 {

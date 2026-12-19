@@ -111,7 +111,7 @@ type breakIn struct {
 	text []rune
 }
 
-// PrepareBreaks takes the case's text; BreaksRun gives its line break opportunities (typeset.Typesetter.Breaks).
+// PrepareBreaks takes the case's text; BreaksRun gives its line break opportunities (typeset.Typesetter.Breaks). (bench/cases: tests/sources/icu/sa.json)
 func PrepareBreaks(c map[string]any) any {
 	e, err := fonts.Engine()
 	if err != nil {
