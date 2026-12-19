@@ -39,7 +39,9 @@ type Doc struct {
 	undefined int
 	producer  string
 	// z compresses every stream, reset for each: a new compressor allocates and clears about a megabyte of
-	// tables, a tenth of a long report's time (CPU profile of TestBoundedMemory).
+	// tables, a tenth of a long report's time (CPU profile of TestBoundedMemory). Its level is zlib's default: on
+	// TestBoundedMemory's 2539 pages 13% faster than the best compression for a PDF 1.2% larger (3.65 s against
+	// 4.16 s, 3736916 bytes against 3693543, three alternating runs each).
 	z    *zlib.Writer
 	zbuf bytes.Buffer
 	// screen is the optional content group of what is shown and never printed (ScreenOnly), 0 until asked for.
@@ -96,7 +98,7 @@ func (d *Doc) Stream(r Ref, dict string, data []byte, compress bool) {
 	if compress {
 		d.zbuf.Reset()
 		if d.z == nil {
-			d.z, _ = zlib.NewWriterLevel(&d.zbuf, zlib.BestCompression)
+			d.z, _ = zlib.NewWriterLevel(&d.zbuf, zlib.DefaultCompression)
 		} else {
 			d.z.Reset(&d.zbuf)
 		}
