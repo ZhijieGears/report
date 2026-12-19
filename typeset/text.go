@@ -128,14 +128,10 @@ func (t *Typesetter) Collection() *Collection { return t.col }
 // into lines no wider than width points where the text allows (width <= 0: no breaking but the mandatory ones;
 // Unicode 18.0).
 func (t *Typesetter) Layout(ctx context.Context, text string, st Style, dir Direction, width float64) (Text, error) {
-	var out Text
-	err := t.e.with(ctx, func(s *session) error {
+	return run(ctx, t.e, func(s *session) (Text, error) {
 		l := &layout{t: t, s: s, missing: map[rune]bool{}}
-		var err error
-		out, err = l.run(text, st, dir, width)
-		return err
+		return l.run(text, st, dir, width)
 	})
-	return out, err
 }
 
 type layout struct {
@@ -300,13 +296,7 @@ func (l *layout) paragraph(p []rune, st Style, dir Direction, width float64) ([]
 // Myanmar, Thai and the other Southeast Asian scripts, which UAX #14 leaves to dictionaries) ICU4X 2.4's
 // dictionaries.
 func (t *Typesetter) Breaks(ctx context.Context, text []rune) ([]int, error) {
-	var out []int
-	err := t.e.with(ctx, func(s *session) error {
-		var err error
-		out, err = s.breaks(text)
-		return err
-	})
-	return out, err
+	return run(ctx, t.e, func(s *session) ([]int, error) { return s.breaks(text) })
 }
 
 func (s *session) breaks(text []rune) ([]int, error) {
@@ -699,21 +689,19 @@ func (t *Typesetter) Shape(ctx context.Context, f *Font, text []rune, o ShapeOpt
 	if len(o.Script) == 4 {
 		script = binary.BigEndian.Uint32([]byte(o.Script))
 	}
-	var out []ShapedGlyph
-	err := t.e.with(ctx, func(s *session) error {
+	return run(ctx, t.e, func(s *session) ([]ShapedGlyph, error) {
 		if err := s.put(text); err != nil {
-			return err
+			return nil, err
 		}
 		raw, err := s.shape(f, 0, len(text), o.Direction, script, o.Language, strings.Join(o.Features, ","), o.Scale, o.RemoveIgnorables)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		out = make([]ShapedGlyph, len(raw)/5)
+		out := make([]ShapedGlyph, len(raw)/5)
 		for k := range out {
 			g := raw[5*k : 5*k+5]
 			out[k] = ShapedGlyph{ID: GID(g[0]), Cluster: int(g[1]), XAdvance: int(g[2]), XOffset: int(g[3]), YOffset: int(g[4])} //nolint:gosec // a glyph index
 		}
-		return nil
+		return out, nil
 	})
-	return out, err
 }

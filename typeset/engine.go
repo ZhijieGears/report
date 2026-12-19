@@ -55,6 +55,21 @@ func (e *Engine) with(ctx context.Context, f func(*session) error) error {
 	})
 }
 
+// run runs f on an instance and gives its result. When the call fails its result is not read: f may still be
+// running in the background (gearkit go v0.10.0 wasmpool.Pool.With, when ctx ends first).
+func run[T any](ctx context.Context, e *Engine, f func(*session) (T, error)) (T, error) {
+	var out T
+	if err := e.with(ctx, func(s *session) error {
+		var err error
+		out, err = f(s)
+		return err
+	}); err != nil {
+		var zero T
+		return zero, err
+	}
+	return out, nil
+}
+
 func (s *session) release() {
 	if s.text.P != 0 {
 		s.in.Release(s.ctx, s.text)

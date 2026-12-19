@@ -81,3 +81,34 @@ func tarFont(t *testing.T, archive, suffix string) *typeset.Font {
 		}
 	}
 }
+
+// TestCancelledCallReturnsNothing calls the engine with a context already cancelled: the call may run on in the
+// background (gearkit go v0.10.0 wasmpool.Pool.With), so Layout, Breaks and Shape return the context's error and
+// nothing they would read from it (the race detector sees a read).
+func TestCancelledCallReturnsNothing(t *testing.T) {
+	f := tarFont(t, "noto-sans-thai.tar", "NotoSansThai-Regular.ttf")
+	ts := typeset.New(typeset.NewCollection(f), engine(t))
+	// Long enough that the call is still running when Pool.With returns.
+	text := strings.Repeat("ภาษาไทยเป็นภาษาที่มีเสียงวรรณยุกต์ ", 500)
+	// An idle instance, so the cancelled call gets one at once and starts.
+	if _, err := ts.Layout(context.Background(), text, typeset.Style{Font: f, Size: 10}, typeset.LTR, 60); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	for range 20 {
+		if got, err := ts.Layout(ctx, text, typeset.Style{Font: f, Size: 10}, typeset.LTR, 60); err == nil || len(got.Lines) != 0 {
+			t.Fatalf("Layout: %v, %d lines", err, len(got.Lines))
+		}
+		if got, err := ts.Breaks(ctx, []rune(text)); err == nil || got != nil {
+			t.Fatalf("Breaks: %v, %v", err, got)
+		}
+		if got, err := ts.Shape(ctx, f, []rune(text), typeset.ShapeOptions{}); err == nil || got != nil {
+			t.Fatalf("Shape: %v, %v", err, got)
+		}
+	}
+	// Waits for the slot of the call left running, so it has ended before the test does.
+	if _, err := ts.Layout(context.Background(), "ภาษา", typeset.Style{Font: f, Size: 10}, typeset.LTR, 0); err != nil {
+		t.Fatal(err)
+	}
+}
