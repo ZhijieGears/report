@@ -100,6 +100,22 @@ func Recipes() map[string]build.Recipe {
 			},
 			SHA256: "5280587a5ccaa37a6be14375db6ad9424bc8e4a1012cace7038bdaabdd4f943e",
 		}},
+		"noto-sans-devanagari": {File: &build.File{
+			Name: "noto-sans-devanagari.tar", Version: "2.007", License: "OFL-1.1",
+			Attribution: "Noto Sans Devanagari 2.007, Regular and Bold (https://github.com/notofonts/devanagari, SIL Open Font License 1.1; Copyright 2022 The Noto Project Authors)",
+			Inputs: []build.Input{{
+				Name: "zip", URL: "https://github.com/notofonts/devanagari/releases/download/NotoSansDevanagari-v2.007/NotoSansDevanagari-v2.007.zip",
+				SHA256: "820c7da45b1e63562cb41c0a8cac5d9a4202312043a3a040ed1325857ef469b1",
+			}},
+			Build: func(in map[string]string, out string) error {
+				return zipTar(in["zip"], out, map[string]string{
+					"NotoSansDevanagari/unhinted/ttf/NotoSansDevanagari-Regular.ttf": "NotoSansDevanagari-Regular.ttf",
+					"NotoSansDevanagari/unhinted/ttf/NotoSansDevanagari-Bold.ttf":    "NotoSansDevanagari-Bold.ttf",
+					"OFL.txt": "LICENSE",
+				})
+			},
+			SHA256: "79f91cb0fd1bbdc610e0699b878062d8dca42dc52a57701f0bcddbfe271a1bbf",
+		}},
 	}
 }
 
