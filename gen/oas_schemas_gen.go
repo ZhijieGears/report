@@ -970,7 +970,9 @@ func (s *FieldResult) SetClipped(val bool) {
 type Form struct {
 	WidthMm  OptFloat64 `json:"width_mm"`
 	HeightMm OptFloat64 `json:"height_mm"`
-	// A PNG or JPEG of the blank form, drawn over the whole page only with preview.
+	// A PNG or JPEG of the blank form, drawn over the whole page only with preview, in an optional content
+	// group shown on screen and not printed (ISO 32000-1 8.11.4.4: Print OFF, View ON), so a preview
+	// printed by mistake still prints only the fields.
 	Background []byte  `json:"background"`
 	Fields     []Field `json:"fields"`
 }

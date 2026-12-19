@@ -38,6 +38,8 @@ type Doc struct {
 	images    map[[32]byte]*Image
 	undefined int
 	producer  string
+	// screen is the optional content group of what is shown and never printed (ScreenOnly), 0 until asked for.
+	screen Ref
 }
 
 // New starts a document on w; producer goes into the document information dictionary (ISO 32000-1 14.3.3).
@@ -128,7 +130,15 @@ func (d *Doc) Close() error {
 	}
 	d.Object(d.pages, "<</Type/Pages/Kids["+strings.Join(kids, " ")+"]/Count "+strconv.Itoa(len(d.kids))+">>")
 	catalog, info := d.Reserve(), d.Reserve()
-	d.Object(catalog, "<</Type/Catalog/Pages "+d.pages.String()+">>")
+	oc := ""
+	if d.screen != 0 {
+		// The usage dictionary says what the group is for; the usage application dictionaries of the default
+		// configuration make viewers apply it when printing and viewing (ISO 32000-1 8.11.4.4, 8.11.4.5).
+		g := d.screen.String()
+		d.Object(d.screen, "<</Type/OCG/Name"+textString("Preview")+"/Usage<</Print<</PrintState/OFF>>/View<</ViewState/ON>>>>>>")
+		oc = "/OCProperties<</OCGs[" + g + "]/D<</Order[" + g + "]/ON[" + g + "]/AS[<</Event/Print/OCGs[" + g + "]/Category[/Print]>><</Event/View/OCGs[" + g + "]/Category[/View]>>]>>>>"
+	}
+	d.Object(catalog, "<</Type/Catalog/Pages "+d.pages.String()+oc+">>")
 	d.Object(info, "<</Producer"+textString(d.producer)+">>")
 	xref := d.n
 	d.write("xref\n0 " + strconv.Itoa(len(d.offsets)+1) + "\n0000000000 65535 f \n")
@@ -196,6 +206,8 @@ type Content struct {
 	xobj   map[Ref]string
 	fill   string
 	stroke string
+	// props is true when the content names the optional content group of ScreenOnly.
+	props bool
 }
 
 func (d *Doc) newContent() *Content {
@@ -304,6 +316,19 @@ func (c *Content) Text(line typeset.Line, x, y, size float64, k Color) {
 	c.op("ET")
 }
 
+// ScreenOnly marks what is drawn until EndMarked as shown on screen and not printed: an optional content group
+// whose usage is Print OFF and View ON (ISO 32000-1 8.11.2, 8.11.3.2, 8.11.4.4).
+func (c *Content) ScreenOnly() {
+	if c.d.screen == 0 {
+		c.d.screen = c.d.Reserve()
+	}
+	c.props = true
+	c.op("/OC /Preview BDC")
+}
+
+// EndMarked ends the marked content ScreenOnly began. (ISO 32000-1 14.6, EMC)
+func (c *Content) EndMarked() { c.op("EMC") }
+
 // Draw places a form or image XObject: a form at x, y (its bounding box's origin), an image scaled to w by h. (ISO 32000-1 8.8, Do)
 func (c *Content) Draw(x XObject, px, py, w, h float64) {
 	name := x.name()
@@ -341,6 +366,9 @@ func (c *Content) resources() string {
 			b.WriteString("/" + c.xobj[r] + " " + r.String())
 		}
 		b.WriteString(">>")
+	}
+	if c.props {
+		b.WriteString("/Properties<</Preview " + c.d.screen.String() + ">>")
 	}
 	b.WriteString(">>")
 	return b.String()

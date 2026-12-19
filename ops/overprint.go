@@ -67,7 +67,9 @@ func RenderOverprint(ctx context.Context, env Env, req *gen.OverprintRequest) (*
 		}
 		page := doc.NewPage(m.pageW, m.pageH)
 		if bg != nil {
+			page.ScreenOnly()
 			page.Draw(bg, 0, 0, m.pageW, m.pageH)
+			page.EndMarked()
 		}
 		var results []gen.FieldResult
 		for _, f := range fields {

@@ -10,8 +10,10 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"testing"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
@@ -267,4 +269,69 @@ func TestOverprintPositionsInMillimetres(t *testing.T) {
 
 func firstWord(field string) string {
 	return map[string]string{"name": "ACME", "amount": "1234567", "date": "2026-12-19"}[field]
+}
+
+// render rasterizes the first page of a PDF with Ghostscript 10 at 10 dpi, as a printer (Printed true: optional
+// content whose usage is Print OFF left out) or as a screen, giving the raw PPM through standard output.
+func render(t *testing.T, pdf []byte, printed bool) []byte {
+	t.Helper()
+	in := filepath.Join(t.TempDir(), "in.pdf")
+	if err := os.WriteFile(in, pdf, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("gs", "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-sDEVICE=ppmraw", "-r10", "-dFirstPage=1", "-dLastPage=1",
+		"-dPrinted="+strconv.FormatBool(printed), "-sOutputFile=-", in)
+	var out, errs bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errs
+	if err := cmd.Run(); err != nil || out.Len() == 0 {
+		t.Fatalf("gs: %v: %s", err, errs.String())
+	}
+	return out.Bytes()
+}
+
+// TestPreviewBackgroundIsNotPrinted renders the preview case of renderOverprint.json: on screen the form's
+// background shows; printed, the page is the same as without preview (the background's optional content group is
+// Print OFF).
+func TestPreviewBackgroundIsNotPrinted(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("tests", "cases", "renderOverprint.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct {
+		Cases []struct {
+			Request map[string]any
+		}
+	}
+	if err := json.Unmarshal(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	s := serverWith(t, dataDir(t), gearkit.Config{})
+	pdfOf := func(req map[string]any) []byte {
+		code, _, body, err := post(s.URL+"/overprint", req)
+		if err != nil || code != http.StatusOK {
+			t.Fatalf("%d %s %v", code, body, err)
+		}
+		var res struct{ Pdf string }
+		if err := json.Unmarshal(body, &res); err != nil {
+			t.Fatal(err)
+		}
+		p, err := base64.StdEncoding.DecodeString(res.Pdf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	req := f.Cases[1].Request
+	if form, _ := req["form"].(map[string]any); req["preview"] != true || form["background"] == nil {
+		t.Fatal("case 1 is no longer the preview with a background")
+	}
+	preview := pdfOf(req)
+	delete(req, "preview")
+	plain := pdfOf(req)
+	if !bytes.Equal(render(t, preview, true), render(t, plain, true)) {
+		t.Error("the preview prints otherwise than the same sheets without preview")
+	}
+	if bytes.Equal(render(t, preview, false), render(t, plain, false)) {
+		t.Error("the preview shows no background on screen")
+	}
 }
