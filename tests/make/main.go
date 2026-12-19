@@ -23,6 +23,12 @@ func main() {
 		"cases/renderReport.json":    map[string]any{"operation": "renderReport", "cases": reportCases()},
 		"cases/renderOverprint.json": map[string]any{"operation": "renderOverprint", "cases": overprintCases()},
 	}
+	if err := os.MkdirAll(filepath.Join(os.Args[1], "sources", "typst"), 0o755); err != nil {
+		fail(err)
+	}
+	if err := os.WriteFile(filepath.Join(os.Args[1], "sources", "typst", "grouped.typ"), []byte(typstGrouped()), 0o600); err != nil {
+		fail(err)
+	}
 	for name, v := range files {
 		var b bytes.Buffer
 		enc := json.NewEncoder(&b)
