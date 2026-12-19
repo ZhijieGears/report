@@ -1,0 +1,5 @@
+# The record of launchpad gears/README.md section 2.3, in the fields of devkit's README (candidates.yaml).
+lang: go
+functions:
+  "报表排版：分组、小计、分页重复表头、交叉表": []
+  "套打：按预印纸坐标输出": []
